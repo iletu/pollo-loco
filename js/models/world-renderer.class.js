@@ -1,11 +1,11 @@
 class WorldRenderer {
-  /** Speichert die Spielwelt und ihren Zeichenkontext. */
+  // Stores the game world and its drawing context.
   constructor(world) {
     this.world = world;
     this.ctx = world.canvas.getContext("2d");
   }
 
-  /** Zeichnet Spielfläche, Statusanzeigen und Spielende. */
+  // Draws the scene, status bars, and round-end controls.
   draw() {
     this.ctx.clearRect(0, 0, this.world.canvas.width, this.world.canvas.height);
     this.drawScene();
@@ -13,7 +13,7 @@ class WorldRenderer {
     this.drawRoundEnd();
   }
 
-  /** Zeichnet die Objekte mit dem aktuellen Kameraversatz. */
+  // Draws the scene with the current camera offset.
   drawScene() {
     this.drawBackground();
     this.ctx.save();
@@ -27,7 +27,7 @@ class WorldRenderer {
     this.ctx.restore();
   }
 
-  /** Zeichnet Kakteen und einsammelbare Gegenstände. */
+  // Draws cacti and collectible objects.
   drawLevelItems() {
     this.addObjectsToMap(this.world.cacti);
     this.addObjectsToMap(this.world.goldenEggs);
@@ -35,7 +35,7 @@ class WorldRenderer {
     if (this.world.bossEgg) this.addToMap(this.world.bossEgg);
   }
 
-  /** Zeichnet sichtbare Gegner. */
+  // Draws the visible enemies.
   drawEnemies() {
     for (const enemy of this.world.level.enemies) {
       if (enemy instanceof Endboss && this.world.character.isDead()) {
@@ -51,7 +51,7 @@ class WorldRenderer {
     }
   }
 
-  /** Zeichnet Statusleisten und Bosshinweise an festen Bildschirmpositionen. */
+  // Draws status bars and boss hints at fixed screen positions.
   drawStatus() {
     this.addToMap(this.world.statusBar);
     this.addToMap(this.world.eggCounter);
@@ -60,7 +60,7 @@ class WorldRenderer {
     this.drawBossHint();
   }
 
-  /** Zeigt die passende Meldung, sobald die Runde beendet ist. */
+  // Shows the appropriate restart button after the round ends.
   drawRoundEnd() {
     const button = document.getElementById("round-end-button");
     if (!button.hidden) return;
@@ -77,11 +77,11 @@ class WorldRenderer {
     button.hidden = false;
   }
 
-  /** Zeigt die Lebensleiste und spielt beim ersten Auftauchen den Bossruf. */
+  // Draws the boss health bar and plays the first-encounter sound.
   drawBossBar() {
-    // Die Leiste ist sichtbar, sobald der Boss ins Bild kommt.
+    // Show the health bar as soon as the boss enters the screen.
     if (this.world.endboss && this.world.endboss.x + this.world.camera_x < this.world.canvas.width) {
-      // Der Begrüßungston erklingt nur beim ersten Auftauchen.
+      // Play the encounter sound only the first time the boss appears.
       if (!this.world.bossApproachPlayed && !this.world.endboss.isDead()) {
         this.world.bossApproachPlayed = true;
         this.world.character.playSound(this.world.bossApproachSound);
@@ -91,7 +91,7 @@ class WorldRenderer {
     }
   }
 
-  /** Zeigt pro Bossphase bis zu 4,5 Sekunden den passenden Hinweis. */
+  // Shows the relevant hint for up to 4.5 seconds in each boss phase.
   drawBossHint() {
     const world = this.world;
     const boss = world.endboss;
@@ -104,7 +104,7 @@ class WorldRenderer {
     if (gameTime() - world.bossHintStartedAt < 4500) this.drawHintPanel(phase);
   }
 
-  /** Zeichnet das Schild und die beiden Hinweiszeilen. */
+  // Draws the hint panel and its two lines of text.
   drawHintPanel(phase) {
     const centerX = this.world.canvas.width / 2;
     this.ctx.save();
@@ -120,7 +120,7 @@ class WorldRenderer {
     this.ctx.restore();
   }
 
-  /** Zeichnet ein braunes Schild mit abgerundeten Ecken. */
+  // Draws a brown panel with rounded corners.
   drawPanel(x, y, width, height, radius, borderColor) {
     this.ctx.beginPath();
     this.ctx.roundRect(x, y, width, height, radius);
@@ -131,7 +131,7 @@ class WorldRenderer {
     this.ctx.stroke();
   }
 
-  /** Wählt Pepes Pose passend zum Spielstand. */
+  // Chooses which Pepe animation to draw for the current game state.
   drawCharacter() {
     if (this.world.character.isDead()) this.drawDefeatedCharacter();
     else if (this.isCelebrating()) this.drawCelebration();
@@ -139,7 +139,7 @@ class WorldRenderer {
     else this.addToMap(this.world.character);
   }
 
-  /** Zeichnet Pepes Schwebeeffekt nach dem Einsammeln des Boss-Eis. */
+  // Draws Pepe floating after he collects the boss egg.
   drawCelebration() {
     const elapsed = gameTime() - this.world.bossEggCollectedAt;
     const rise = Math.min(elapsed / 350, 1);
@@ -155,7 +155,7 @@ class WorldRenderer {
     this.ctx.restore();
   }
 
-  /** Lässt die Trefferpose kurz blinken und startet dann die Flucht. */
+  // Flashes Pepe's hit sprite before he runs away.
   drawDefeatedCharacter() {
     const pepe = this.world.character;
     const elapsed = gameTime() - pepe.lastHit;
@@ -170,7 +170,7 @@ class WorldRenderer {
     if (pepe.otherDirection) this.flipImageBack(pepe);
   }
 
-  /** Bewegt die Hühnerschar während der Flucht. */
+  // Moves the flock of chickens during the defeat scene.
   drawDefeatFlock() {
     if (this.world.defeatFlock === null) this.createDefeatFlock();
     const runningTime = Math.max(0, gameTime() - this.world.character.lastHit - this.world.defeatFlashDuration);
@@ -178,7 +178,7 @@ class WorldRenderer {
       this.drawDefeatChicken(chicken, index, runningTime));
   }
 
-  /** Zeichnet das aktuelle Laufbild eines Huhns der Schar. */
+  // Draws the current walking sprite for one member of the flock.
   drawDefeatChicken(chicken, index, runningTime) {
     const rightScreenEdge = this.world.canvas.width - this.world.camera_x;
     chicken.x = rightScreenEdge + index * 35 - runningTime * 0.46;
@@ -187,7 +187,7 @@ class WorldRenderer {
     if (chicken.x + chicken.width + this.world.camera_x > 0) this.addToMap(chicken);
   }
 
-  /** Erstellt die Hühnerschar und ergänzt gegebenenfalls den Boss. */
+  // Creates the flock and adds the boss if he has joined the chase.
   createDefeatFlock() {
     this.world.defeatFlock = [];
     for (let i = 0; i < 8; i++) {
@@ -201,20 +201,20 @@ class WorldRenderer {
     }
   }
 
-  /** Übergibt Bewegung und Animation des Gegners an die Fluchtszene. */
+  // Hands control of an enemy's movement and animation to the defeat scene.
   addToDefeatFlock(enemy) {
     clearInterval(enemy.movementInterval);
     clearInterval(enemy.animationInterval);
     this.world.defeatFlock.push(enemy);
   }
 
-  /** Berechnet Pepes Position während der Flucht. */
+  // Calculates Pepe's position as he runs away.
   getRetreatX() {
     const runningTime = Math.max(0, gameTime() - this.world.character.lastHit - this.world.defeatFlashDuration);
     return this.world.character.x - runningTime * 0.48;
   }
 
-  /** Zeichnet Pepes Flucht bis zum linken Bildschirmrand. */
+  // Draws Pepe's retreat until he reaches the left screen edge.
   drawRetreat(runningTime) {
     const pepe = this.world.character;
     const x = this.getRetreatX();
@@ -226,10 +226,10 @@ class WorldRenderer {
     this.drawRunningPepe(x, runningTime, true);
   }
 
-  /** Zeichnet Pepes Abgang nach dem Sieg. */
+  // Draws Pepe running offscreen after winning.
   drawVictoryExit() {
     const pepe = this.world.character;
-    // Der Schriftzug steht schon kurz da, bevor Pepe losläuft.
+    // Show the victory message shortly before Pepe starts running.
     const runningTime = gameTime() - this.world.bossEggCollectedAt - this.world.celebrationDuration - 300;
     const x = pepe.x + Math.max(0, runningTime) * 0.48;
     if (x + this.world.camera_x >= this.world.canvas.width) {
@@ -239,7 +239,7 @@ class WorldRenderer {
     this.drawRunningPepe(x, runningTime);
   }
 
-  /** Zeichnet Pepes Laufbild an der vorgegebenen Position. */
+  // Draws Pepe's running sprite at the given position.
   drawRunningPepe(x, runningTime, facingLeft = false) {
     const pepe = this.world.character;
     pepe.setLoopSound(runningTime >= 0 ? pepe.sounds.running : null);
@@ -255,29 +255,29 @@ class WorldRenderer {
     this.ctx.restore();
   }
 
-  /** Prüft, ob die Siegesanimation noch läuft. */
+  // Checks whether the victory celebration is still in progress.
   isCelebrating() {
     return this.world.bossEggCollectedAt !== null &&
       gameTime() - this.world.bossEggCollectedAt < this.world.celebrationDuration;
   }
 
-  /** Zeichnet alle Objekte der Liste. */
+  // Draws every object in the list.
   addObjectsToMap(objects) {
     objects.forEach((o) => {
       this.addToMap(o);
     });
   }
 
-  /** Zeichnet den Hintergrund mit ganzzahligem Kameraversatz. */
+  // Draws the background using a whole-pixel camera offset.
   drawBackground() {
     this.ctx.save();
-    // Ganze Pixel halten die Kanten der Hintergrundbilder bündig.
+    // Use whole pixels to align the background tile edges.
     this.ctx.translate(Math.round(this.world.camera_x), 0);
     this.addObjectsToMap(this.world.level.backgroundObjects);
     this.ctx.restore();
   }
 
-  /** Zeichnet ein Objekt in seiner Blickrichtung. */
+  // Draws an object in its facing direction.
   addToMap(mo) {
     if (mo.otherDirection) {
       this.flipImage(mo);
@@ -290,7 +290,7 @@ class WorldRenderer {
     }
   }
 
-  /** Spiegelt Zeichenkontext und Objektposition. */
+  // Mirrors the canvas context and the object's horizontal position.
   flipImage(mo) {
     this.ctx.save();
     this.ctx.translate(mo.width, 0);
@@ -298,7 +298,7 @@ class WorldRenderer {
     mo.x = mo.x * -1;
   }
 
-  /** Stellt Position und Zeichenkontext nach dem Spiegeln wieder her. */
+  // Restores the canvas context and the object's position after mirroring.
   flipImageBack(mo) {
     mo.x = mo.x * -1;
     this.ctx.restore();

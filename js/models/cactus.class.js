@@ -3,16 +3,16 @@ class Cactus extends DrawableObject {
   height = 130;
   y = 295;
 
-  /** Platziert einen Kaktus auf dem Boden. */
+  // Places a cactus on the ground.
   constructor(x) {
     super();
     this.x = x;
     this.loadImage("img/10_cactus/prickly-pear-outlined.png");
   }
 
-  /** Prüft den Kontakt innerhalb der sichtbaren Kaktuskanten. */
+  // Checks for contact within the visible edges of the cactus.
   touches(hitbox) {
-    // Transparente Ränder des Bildes zählen nicht als Stacheln.
+    // Ignore the transparent margins of the cactus sprite.
     const left = this.x + 12;
     const right = this.x + this.width - 12;
     return hitbox.x < right && hitbox.x + hitbox.width > left &&

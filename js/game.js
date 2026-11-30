@@ -7,7 +7,7 @@ let isMuted = loadMuteSetting();
 let musicFading = false;
 let pausedSounds = [];
 
-/** Liest die gespeicherte Stummschaltung. */
+// Reads the saved mute setting.
 function loadMuteSetting() {
   try {
     return localStorage.getItem(muteStorageKey) === "true";
@@ -16,16 +16,16 @@ function loadMuteSetting() {
   }
 }
 
-/** Speichert die Stummschaltung im Browser. */
+// Stores the mute setting in the browser.
 function saveMuteSetting() {
   try {
     localStorage.setItem(muteStorageKey, String(isMuted));
   } catch {
-    // Bei gesperrtem Speicher gilt die Einstellung für diese Seite.
+    // If storage is blocked, the setting applies to this page only.
   }
 }
 
-/** Erstellt einen Audioclip mit dem aktuellen Tonstatus. */
+// Creates an audio clip using the current mute setting.
 function createGameSound(path) {
   const sound = new Audio(path);
   sound.muted = isMuted;
@@ -37,7 +37,7 @@ const backgroundMusic = createGameSound("audio/bg-music.mp3");
 backgroundMusic.volume = 0.05;
 backgroundMusic.loop = true;
 
-/** Schaltet alle Spielgeräusche stumm oder hörbar. */
+// Toggles sound for every game audio clip.
 function toggleMute(event) {
   isMuted = !isMuted;
   saveMuteSetting();
@@ -52,18 +52,18 @@ function toggleMute(event) {
   startBackgroundMusic();
 }
 
-/** Startet die Musik, wenn die Runde läuft und Ton erlaubt ist. */
+// Starts the music when a round is active and sound is enabled.
 function startBackgroundMusic() {
   if (!world || pausedAt !== null || world.character.isDead() || world.bossEggCollectedAt !== null) {
     return;
   }
-  // Der Browser erlaubt Musik erst nach einer Eingabe.
+  // The browser may require user input before playing music.
   if (!isMuted && backgroundMusic.paused) {
     backgroundMusic.play().catch(() => {});
   }
 }
 
-/** Blendet die Hintergrundmusik beim Rundenende aus. */
+// Fades out the background music when the round ends.
 function fadeBackgroundMusic() {
   if (musicFading) {
     return;
@@ -85,14 +85,14 @@ window.addEventListener("pointerdown", (event) => {
   }
 });
 
-/** Verbindet die Spielfläche mit der Touchsteuerung. */
+// Connects the canvas to the touch controls.
 function init() {
   canvas = document.getElementById("canvas");
   setupTouchControls();
   document.getElementById("mute-button").setAttribute("aria-pressed", String(isMuted));
 }
 
-/** Startet eine frische Runde mit zurückgesetzter Steuerung. */
+// Starts a new round with a fresh set of controls.
 function restartGame(event) {
   stopGame();
   setGameScreen(true);
@@ -104,7 +104,7 @@ function restartGame(event) {
   startBackgroundMusic();
 }
 
-/** Beendet die laufende Runde und räumt ihre Timer auf. */
+// Ends the current round and clears its timers.
 function stopGame() {
   if (!world) return;
   world.stopped = true;
@@ -114,21 +114,21 @@ function stopGame() {
   world = null;
 }
 
-/** Stoppt alle Töne und bereitet die Musik für die nächste Runde vor. */
+// Stops all audio and prepares the music for the next round.
 function resetGameSounds() {
   pausedSounds = [];
   for (const sound of gameSounds) {
     sound.pause();
     sound.currentTime = 0;
   }
-  // Nur die Hintergrundmusik wird für die neue Runde wiederverwendet.
+  // Keep the background music for the next round.
   gameSounds.length = 0;
   gameSounds.push(backgroundMusic);
   musicFading = false;
   backgroundMusic.volume = 0.05;
 }
 
-/** Wechselt zwischen Startseite und Spielfläche. */
+// Switches between the home screen and the game view.
 function setGameScreen(isPlaying) {
   canvas.closest(".game-view").hidden = !isPlaying;
   document.getElementById("round-end-button").hidden = true;
@@ -144,7 +144,7 @@ function setGameScreen(isPlaying) {
   }
 }
 
-/** Verbindet Touchbuttons, Drehhinweis und Eingabeverlust. */
+// Registers handlers for touch input, device rotation, and loss of focus.
 function setupTouchControls() {
   const controls = document.getElementById("touch-controls");
   controls.addEventListener("contextmenu", (event) => event.preventDefault());
@@ -159,14 +159,14 @@ function setupTouchControls() {
   mobilePortrait.addEventListener("change", pauseInPortrait);
 }
 
-/** Pausiert eine aktive Runde beim Drehen ins Hochformat. */
+// Pauses an active round when the device rotates to portrait.
 function pauseInPortrait(event) {
   if (!event.matches || !world || pausedAt !== null) return;
   if (world.character.isDead() || world.bossEggCollectedAt !== null) return;
   toggleGamePause({ detail: 0 });
 }
 
-/** Aktiviert eine Steueraktion für den berührenden Finger. */
+// Activates a control for the finger that pressed it.
 function pressTouchButton(event) {
   if (!world || pausedAt !== null || event.button !== 0) return;
   const button = event.currentTarget;
@@ -181,7 +181,7 @@ function pressTouchButton(event) {
   if (key === "D") world.throwChili();
 }
 
-/** Beendet die Touchaktion des entsprechenden Fingers. */
+// Releases the control held by the corresponding finger.
 function releaseTouchButton(event) {
   const button = event.currentTarget;
   if (button.dataset.activePointer !== String(event.pointerId)) return;
@@ -189,7 +189,7 @@ function releaseTouchButton(event) {
   keyboard[button.dataset.key] = false;
 }
 
-/** Wechselt zwischen Vollbild und normaler Spielfläche. */
+// Toggles fullscreen for the game frame.
 async function toggleCanvasWidth() {
   try {
     if (document.fullscreenElement) {
@@ -198,7 +198,7 @@ async function toggleCanvasWidth() {
       await canvas.closest(".game-frame").requestFullscreen();
     }
   } catch {
-    // Der Browser kann Vollbild verweigern.
+    // The browser can deny fullscreen requests.
   }
 }
 
@@ -212,7 +212,7 @@ document.addEventListener("fullscreenchange", () => {
   }
 });
 
-/** Passt die Beschriftung des Playbuttons an den Spielstand an. */
+// Updates the Play button label to reflect the state of the round.
 function updatePlayButton(round) {
   const button = document.getElementById("restart-button");
   let label = "Spiel pausieren";
@@ -226,7 +226,7 @@ function updatePlayButton(round) {
   }
 }
 
-/** Startet, pausiert oder setzt die Runde fort. */
+// Starts, pauses, or resumes the round.
 function toggleGamePause(event) {
   if (!world || world.character.isDead() || world.bossEggCollectedAt !== null) {
     restartGame(event);
@@ -237,7 +237,7 @@ function toggleGamePause(event) {
   else resumeGame();
 }
 
-/** Hält Zeit, Animation und die aktuell laufenden Töne an. */
+// Pauses the clock, animation, and currently playing sounds.
 function pauseGame() {
   pausedAt = Date.now();
   Object.assign(keyboard, new Keyboard());
@@ -247,7 +247,7 @@ function pauseGame() {
   updatePlayButton(world);
 }
 
-/** Setzt Zeit, Audio und Animation der Runde fort. */
+// Resumes the clock, audio, and animation.
 function resumeGame() {
   pausedTime += Date.now() - pausedAt;
   pausedAt = null;
@@ -257,7 +257,7 @@ function resumeGame() {
   world.draw();
 }
 
-/** Beendet die Runde und kehrt zur Startseite zurück. */
+// Ends the round and returns to the home screen.
 function showHome() {
   stopGame();
   setGameScreen(false);
@@ -266,7 +266,7 @@ function showHome() {
   playButton.focus();
 }
 
-/** Schließt die Anleitung bei einem Klick außerhalb des Dialogs. */
+// Closes the instructions when the user clicks outside the dialog.
 function closeHelpOnBackdrop(event) {
   if (event.target !== event.currentTarget) {
     return;
@@ -278,7 +278,7 @@ function closeHelpOnBackdrop(event) {
   }
 }
 
-// Ordnet Browser-Tasten der gemeinsamen Spielsteuerung zu.
+// Maps browser key codes to game controls.
 const gameKeys = {
   ArrowRight: "RIGHT", ArrowLeft: "LEFT", ArrowUp: "UP",
   Space: "SPACE", KeyD: "D",
@@ -286,7 +286,7 @@ const gameKeys = {
 window.addEventListener("keydown", pressGameKey);
 window.addEventListener("keyup", releaseGameKey);
 
-/** Verarbeitet Tastendrücke und setzt Pepes Ruhezeit zurück. */
+// Handles a key press and resets Pepe's inactivity timer.
 function pressGameKey(event) {
   if (event.target.tagName === "BUTTON" && ["Space", "Enter"].includes(event.code)) return;
   if (!world || pausedAt !== null) return;
@@ -299,7 +299,7 @@ function pressGameKey(event) {
   keyboard[key] = true;
 }
 
-/** Gibt die zugehörige Spieltaste frei. */
+// Releases the game control that matches the key.
 function releaseGameKey(event) {
   const key = gameKeys[event.code];
   if (key) keyboard[key] = false;

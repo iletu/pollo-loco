@@ -9,18 +9,18 @@ class DrawableObject {
   imageCache = {};
   currentImage = 0;
 
-  /** Lädt das erste Bild eines Objekts. */
+  // Loads the first sprite for an object.
   loadImage(path) {
     this.img = new Image();
     this.img.src = path;
   }
 
-  /** Zeichnet das aktuelle Bild in der Objektgröße. */
+  // Draws the current sprite at the object's size.
   draw(ctx) {
     ctx.drawImage(this.img, this.x, this.y, this.width, this.height);
   }
 
-  /** Lädt eine Bildfolge in den Bildspeicher. */
+  // Loads a list of sprites into the image cache.
   loadImages(arr) {
     arr.forEach((path) => {
       let img = new Image();

@@ -13,21 +13,21 @@ class ThrownChili extends Chili {
     "img/6_chili/rotation/chili-7.png",
   ];
 
-  /** Erstellt eine fliegende Chili mit Richtung und Starttempo. */
+  // Creates a flying chili with its direction and starting speed.
   constructor(x, y, otherDirection, canvasHeight) {
-    // Die größeren Drehbilder haben Platz um die Chili herum.
+    // The larger rotation sprites include space around the chili.
     super(x - 8, y - 9.5);
     this.loadImages(this.IMAGES_ROTATION);
     this.playAnimation(this.IMAGES_ROTATION);
     this.otherDirection = otherDirection;
     this.speedY = 15;
-    // Beim Wurf nach links wird x kleiner.
+    // A leftward throw decreases the horizontal position.
     const step = otherDirection ? -13 : 13;
     this.gravityInterval = this.applyGravity();
     this.startFlight(step, canvasHeight);
   }
 
-  /** Bewegt und dreht die Chili, bis sie den unteren Rand erreicht. */
+  // Moves and spins the chili until it passes the bottom of the canvas.
   startFlight(step, canvasHeight) {
     let movementSteps = 0;
 
@@ -42,15 +42,15 @@ class ThrownChili extends Chili {
     }, 25);
   }
 
-  /** Stoppt Bewegung und Schwerkraft der geworfenen Chili. */
+  // Stops movement and gravity for the thrown chili.
   stop() {
     clearInterval(this.gravityInterval);
     clearInterval(this.movementInterval);
   }
 
-  /** Erlaubt der Chili, unter die Bodenhöhe zu fallen. */
+  // Allows a thrown chili to fall below the ground.
   isAboveGround() {
-    // Die geworfene Chili fällt auch unterhalb des Bodens weiter.
+    // The thrown chili keeps falling below ground level.
     return true;
   }
 }

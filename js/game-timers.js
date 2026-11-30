@@ -1,15 +1,15 @@
-// Alle Timer gehören zur aktuellen Spielrunde.
+// All timers belong to the current round.
 const gameIntervals = [];
 const gameTimeouts = new Set();
-let pausedAt = null;
-let pausedTime = 0;
+let pausedAt = null; // Wall-clock time when the current pause began, or null while playing.
+let pausedTime = 0; // Total time spent paused in the current round, in milliseconds.
 
-/** Liefert die aktuelle Spielzeit ohne Pausen. */
+// Returns the current game time excluding pauses.
 function gameTime() {
   return (pausedAt === null ? Date.now() : pausedAt) - pausedTime;
 }
 
-/** Registriert eine wiederholte Aktion, die in Spielpausen aussetzt. */
+// Registers a repeating action that skips updates while the game is paused.
 function setGameInterval(callback, delay) {
   const timer = setInterval(() => {
     if (pausedAt === null) {
@@ -20,10 +20,10 @@ function setGameInterval(callback, delay) {
   return timer;
 }
 
-/** Plant eine einmalige Aktion nach der festgelegten Spielzeit. */
+// Schedules a one-time action after the specified game time.
 function setGameTimeout(callback, delay) {
   const dueAt = gameTime() + delay;
-  /** Prüft die verbleibende Spielzeit bis zum geplanten Aufruf. */
+  // Wait before checking the remaining game time again.
   function schedule(wait) {
     const timer = setTimeout(() => {
       gameTimeouts.delete(timer);
@@ -36,7 +36,7 @@ function setGameTimeout(callback, delay) {
   schedule(delay);
 }
 
-/** Entfernt Timer und setzt die Pausenzeit zurück. */
+// Clears the timers and resets the pause clock.
 function clearGameTimers() {
   for (const timer of gameIntervals) {
     clearInterval(timer);

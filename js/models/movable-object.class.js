@@ -3,22 +3,22 @@ class MovableObject extends DrawableObject {
 
   otherDirection = false;
 
-  speedY = 0;
+  speedY = 0; // Vertical speed in pixels per update. Positive values move the object up.
   acceleration = 2.5;
   energy = 100;
-  lastHit = 0;
+  lastHit = 0; // Game time of the last damaging hit.
   hurtDuration = 1000;
 
-  groundY = 155;
+  groundY = 155; // Ground-level Y coordinate of the object's sprite.
 
-  /** Aktualisiert Höhe und vertikale Geschwindigkeit durch Schwerkraft. */
+  // Updates vertical position and speed using gravity.
   applyGravity() {
     return setGameInterval(() => {
       if (this.isAboveGround() || this.speedY > 0) {
         this.y -= this.speedY;
         this.speedY -= this.acceleration;
 
-        // Die Spielfigur hält am Boden an.
+        // The character stops at ground level.
         if (this.y >= this.groundY && !this.isAboveGround()) {
           this.y = this.groundY;
           this.speedY = 0;
@@ -27,13 +27,12 @@ class MovableObject extends DrawableObject {
     }, 1000 / 25);
   }
 
-  /** Prüft, ob das Objekt über dem Boden ist. */
+  // Checks whether the object is above its ground level.
   isAboveGround() {
     return this.y < this.groundY;
   }
 
-  // Prüft, ob sich die beiden Rechtecke überlappen.
-  /** Prüft, ob sich zwei Rechtecke überschneiden. */
+  // Checks whether the two collision rectangles overlap.
   isColliding(mo) {
     return (
       this.x + this.width > mo.x &&
@@ -43,34 +42,34 @@ class MovableObject extends DrawableObject {
     );
   }
 
-  /** Zieht Schaden ab und speichert den Trefferzeitpunkt. */
+  // Applies damage and records when the hit occurred.
   hit(damage = 5) {
     this.energy -= damage;
     if (this.energy < 0) {
       this.energy = 0;
     }
-    // Die Trefferpause beginnt mit diesem Treffer.
+    // The hit cooldown begins at this timestamp.
     this.lastHit = gameTime();
   }
 
-  /** Prüft, ob die Trefferpause noch läuft. */
+  // Checks whether the cooldown after a hit is still active.
   isHurt() {
     return gameTime() - this.lastHit < this.hurtDuration;
   }
 
-  /** Prüft, ob die Lebenspunkte aufgebraucht sind. */
+  // Checks whether the object has run out of health.
   isDead() {
     return this.energy == 0;
   }
 
-  /** Bewegt das Objekt regelmäßig nach links. */
+  // Moves the object to the left at regular intervals.
   moveLeft() {
     return setGameInterval(() => {
       this.x -= this.speed;
     }, 1000 / 60);
   }
 
-  /** Wechselt zum nächsten Bild der übergebenen Bildfolge. */
+  // Advances to the next sprite in the supplied animation.
   playAnimation(images) {
     // Walk animation
     let i = this.currentImage % images.length;

@@ -2,7 +2,7 @@ class Chicken extends MovableObject {
     y = 355;
     height = 70;
     width = 70;
-    /** Erstellt ein Huhn mit Grafiken und Startposition. */
+    // Creates a chicken with its sprites and starting position.
     constructor(x = 250 + Math.random() * 500, spriteFolder = 'chicken_normal', frameTime = 200) {
         super();
         this.loadChickenImages(spriteFolder);
@@ -11,7 +11,7 @@ class Chicken extends MovableObject {
         this.animate(frameTime);
     }
 
-    /** Lädt die Bilder für diesen Hühnertyp. */
+    // Loads the sprites for this type of chicken.
     loadChickenImages(spriteFolder) {
         const path = `img/3_enemies_chicken/${spriteFolder}`;
         this.IMAGES_WALKING = [
@@ -25,7 +25,7 @@ class Chicken extends MovableObject {
         this.loadImages([this.IMAGE_DEAD]);
     }
 
-    /** Startet die Bewegung und den Bildwechsel. */
+    // Starts the chicken's movement and animation.
     animate(frameTime) {
         this.movementInterval = this.startMoving();
 
@@ -34,14 +34,14 @@ class Chicken extends MovableObject {
         }, frameTime);
     }
 
-    /** Startet die Laufbewegung nach links. */
+    // Starts the chicken moving left.
     startMoving() {
         return this.moveLeft();
     }
 
-    /** Stoppt das Huhn und zeigt sein Todesbild. */
+    // Stops the chicken and shows its defeat sprite.
     hit() {
-        // Ein Treffer stoppt das Huhn sofort.
+        // A hit stops the chicken immediately.
         this.energy = 0;
         this.lastHit = gameTime();
         clearInterval(this.movementInterval);
@@ -49,12 +49,12 @@ class Chicken extends MovableObject {
         this.img = this.imageCache[this.IMAGE_DEAD];
     }
 
-    /** Prüft die Sichtbarkeit während des Blinkens nach einem Treffer. */
+    // Checks whether the chicken is visible while blinking after a hit.
     isVisible() {
         if (!this.isDead()) {
             return true;
         }
-        // Das Huhn blinkt dreimal und bleibt danach unsichtbar.
+        // The chicken blinks three times before disappearing.
         const timeSinceHit = gameTime() - this.lastHit;
         return timeSinceHit < 480 && timeSinceHit % 160 < 80;
     }

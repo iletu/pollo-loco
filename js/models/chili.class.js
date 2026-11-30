@@ -2,7 +2,7 @@ class Chili extends MovableObject {
   width = 42;
   height = 39;
 
-  /** Platziert eine sammelbare Chili im Level. */
+  // Places a collectible chili in the level.
   constructor(x, y) {
     super();
     this.loadImage("img/6_chili/chili.png");

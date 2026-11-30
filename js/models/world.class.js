@@ -4,13 +4,12 @@ class World {
   animationFrame;
   stopped = false;
   renderer;
-
   canvas;
   keyboard;
-  camera_x = 0;
+  camera_x = 0; // Horizontal camera offset in pixels, zero or negative.
   touchingCactus = false;
   touchingChickens = new Set();
-  previousPlayerBottom;
+  previousPlayerBottom; // Previous Y coordinate of Pepe's feet, used to detect stomps.
   statusBar = new HealthHearts("img/7_statusbars/3_icons/pepe-portrait.png");
   endboss = null;
   bossBar = new HealthHearts("img/7_statusbars/3_icons/boss-portrait.png");
@@ -19,8 +18,8 @@ class World {
   bossHintPhase = "";
   bossHintStartedAt = 0;
   bossEgg = null;
-  bossEggAppearedAt = 0;
-  bossEggCollectedAt = null;
+  bossEggAppearedAt = 0; // Game time when the boss egg became visible.
+  bossEggCollectedAt = null; // Game time when Pepe collected the boss egg, or null before collection.
   celebrationDuration = 1450;
   defeatFlashDuration = 360;
   defeatFlock = null;
@@ -42,10 +41,8 @@ class World {
   lastChickenCluck = 0;
   bossApproachPlayed = false;
   nextEggSoundAt = 0;
-
   goldenEggs = createGoldenEggs();
   chilis = createChilis();
-
   eggCounter = new CollectibleCounter(
     "img/8_golden_egg/golden_egg_1.png",
     this.goldenEggs.length,
@@ -55,7 +52,7 @@ class World {
     this.chilis.length,
   );
 
-  /** Initialisiert Zeichnung, Objekte und Spielablauf der Runde. */
+  // Initializes the rendering, objects, and game loop for a round.
   constructor(canvas, keyboard) {
     this.canvas = canvas;
     this.renderer = new WorldRenderer(this);
@@ -67,7 +64,7 @@ class World {
     this.run();
   }
 
-  /** Legt die Lautstärke der Spielgeräusche fest. */
+  // Sets the volume of the round's sound effects.
   setSoundVolumes() {
     this.eggSound.volume = 0.35;
     this.bossEggSound.volume = 0.30;
@@ -80,21 +77,19 @@ class World {
     this.chickenCluckSound.volume = 0.20;
   }
 
-  /** Positioniert Bossanzeige und Sammelzähler. */
+  // Positions the boss health bar and the collectible counters.
   positionStatusBars() {
     this.bossBar.x = this.canvas.width - this.bossBar.width - 10;
-    // Beide Zähler folgen direkt auf Pepes Herzleiste.
     this.eggCounter.x = this.statusBar.x + this.statusBar.width + 12;
     this.chiliCounter.x = this.eggCounter.x + this.eggCounter.width + 11;
   }
 
-  /** Verbindet Pepe und den Boss mit ihrer Spielwelt. */
+  // Connects Pepe and the boss to their game world.
   setWorld() {
     this.character.world = this;
     for (const enemy of this.level.enemies) {
       if (enemy instanceof Endboss) {
         this.endboss = enemy;
-        // Boss gefunden: Die Suche ist fertig.
         break;
       }
     }
@@ -103,9 +98,8 @@ class World {
     }
   }
 
-  /** Startet die regelmäßigen Kollisions-, Wurf- und Geräuschprüfungen. */
+  // Schedules collision, throwing, and audio checks.
   run() {
-    // Kürzere Abstände helfen, kurze Berührungen zu erkennen.
     setGameInterval(() => {
       this.checkCollisions();
     }, 50);
@@ -116,7 +110,7 @@ class World {
     }, 200);
   }
 
-  /** Spielt gelegentlich ein Gackern von Hühnern in Pepes Nähe. */
+  // Occasionally plays a cluck when a chicken is near Pepe.
   checkChickenSounds() {
     if (this.character.isDead() || gameTime() - this.lastChickenCluck < 2400) return;
     const nearbyChicken = this.level.enemies.some((enemy) =>
@@ -129,14 +123,14 @@ class World {
     }
   }
 
-  /** Prüft die Wurfaktion der Steuerung. */
+  // Checks whether the throw control is held.
   checkThrowObjects() {
     if (this.keyboard.D) {
       this.throwChili();
     }
   }
 
-  /** Wirft eine Chili und zieht sie vom Vorrat ab. */
+  // Throws a chili and deducts it from the supply.
   throwChili() {
     if (!this.canThrowChili()) return;
     const pepe = this.character;
@@ -149,7 +143,7 @@ class World {
     pepe.playSound(this.chiliThrowSound);
   }
 
-  /** Prüft Vorrat, Wurfpause und die Sprungphase des Bosses. */
+  // Checks the chili supply, throwing cooldown, and boss phase.
   canThrowChili() {
     const boss = this.endboss;
     const bossNeedsStomp = boss && boss.activated && !boss.isDead() && boss.energy <= 40;
@@ -158,7 +152,7 @@ class World {
       !bossNeedsStomp;
   }
 
-  /** Prüft Pepes Kontakt mit Hindernissen und Gegnern. */
+  // Checks Pepe's contact with hazards and enemies.
   checkCollisions() {
     const pepe = this.character;
     if (pepe.isDead() || this.bossEggCollectedAt !== null) return;
@@ -168,7 +162,7 @@ class World {
     if (!this.checkFootContact()) this.checkEnemyContact(hitbox);
   }
 
-  /** Vergleicht Pepes aktuelle und letzte Fußposition. */
+  // Compares the current and previous positions of Pepe's feet.
   checkFootContact() {
     const feet = this.character.getFootHitbox();
     const bottom = feet.y + feet.height;
@@ -177,7 +171,7 @@ class World {
     return this.checkStomp(feet, previousBottom, bottom);
   }
 
-  /** Verarbeitet seitliche Gegnerkontakte und Trefferpausen. */
+  // Processes side contact with enemies and hit cooldowns.
   checkEnemyContact(hitbox) {
     const chickensInContact = new Set();
     for (const enemy of this.level.enemies) {
@@ -193,10 +187,10 @@ class World {
     this.touchingChickens = chickensInContact;
   }
 
-  /** Verarbeitet den Kontakt mit Kakteen. */
+  // Processes contact with cacti.
   checkCactusContact(hitbox) {
     const touchesCactus = this.cacti.some((cactus) => cactus.touches(hitbox));
-    // Der erste Kontakt sticht auch während des Schutzes nach einem Treffer.
+    // Initial contact with a cactus can cause damage during a hit cooldown.
     if (touchesCactus && (!this.touchingCactus || !this.character.isHurt())) {
       this.character.hit(5);
       this.updateHealthBar();
@@ -204,13 +198,13 @@ class World {
     this.touchingCactus = touchesCactus;
   }
 
-  /** Rechnet Pepes Lebenspunkte in einen Prozentwert um. */
+  // Converts Pepe's remaining health to a percentage.
   updateHealthBar() {
     const percentage = this.character.energy / this.character.maxEnergy * 100;
     this.statusBar.setPercentage(percentage);
   }
 
-  /** Wendet einen Treffer an, wenn Pepe auf einen Gegner springt. */
+  // Processes a stomp and makes Pepe bounce on contact.
   checkStomp(hitbox, previousBottom, bottom) {
     if (bottom <= previousBottom) return false;
     const enemy = this.level.enemies.find((candidate) =>
@@ -221,7 +215,7 @@ class World {
     return true;
   }
 
-  /** Prüft, ob Pepes Füße beim Fallen die Oberkante des Gegners treffen. */
+  // Checks whether Pepe's feet cross the top of an enemy while falling.
   canStomp(enemy, hitbox, previousBottom, bottom) {
     if (!(enemy instanceof Chicken || enemy instanceof Endboss) || enemy.isDead()) return false;
     const top = enemy instanceof Endboss ? enemy.y + enemy.height * 0.18 : enemy.y;
@@ -229,7 +223,7 @@ class World {
       hitbox.x < enemy.x + enemy.width && hitbox.x + hitbox.width > enemy.x;
   }
 
-  /** Entfernt Chilis nach einem Treffer oder wenn sie aus dem Bild fallen. */
+  // Removes chilis after an impact or when they fall out of view.
   checkChiliHits() {
     this.thrownChilis = this.thrownChilis.filter((chili) => {
       if (chili.y < this.canvas.height && !this.hitWithChili(chili)) return true;
@@ -238,7 +232,7 @@ class World {
     });
   }
 
-  /** Prüft den ersten Gegner, den diese Chili berührt. */
+  // Checks the first enemy touched by the chili. The chili is spent even if the boss blocks it.
   hitWithChili(chili) {
     const enemy = this.level.enemies.find((candidate) =>
       !candidate.isDead() && chili.isColliding(candidate));
@@ -247,7 +241,7 @@ class World {
     return true;
   }
 
-  /** Wendet einen Treffer an und spielt den passenden Gegnersound. */
+  // Applies an unblocked hit, plays the enemy sound, and drops the boss egg on defeat.
   hitEnemy(enemy) {
     if (enemy instanceof Endboss && enemy.isGuarding()) return;
     enemy.hit();
@@ -259,13 +253,11 @@ class World {
     }
   }
 
-  /** Erstellt nach dem Bosskampf das goldene Boss-Ei. */
+  // Creates the golden boss egg after the boss is defeated.
   spawnBossEgg(boss) {
     const eggWidth = 100;
     const eggHeight = 120;
-    // Das Ei erscheint mittig über der Stelle des Bosses.
     const eggX = boss.x + (boss.width - eggWidth) / 2;
-    // Etwas höher zeichnen, damit das Ei auf Höhe von Pepes Füßen sitzt.
     const eggY = boss.y + boss.height - eggHeight - 20;
     this.bossEgg = new GoldenEgg(eggX, eggY);
     this.bossEgg.width = eggWidth;
@@ -274,15 +266,14 @@ class World {
     this.character.playSound(this.bossEggSound);
   }
 
-  /** Liefert Pepes rechte Bewegungsgrenze. */
+  // Returns the rightmost position Pepe can reach.
   getPlayerEndX() {
-    // Pepe darf auch während des Kampfes bis ans Ende der Bossarena laufen.
     return this.level.backgroundEndX - this.character.width;
   }
 
-  /** Startet die Siegesanimation beim Einsammeln des Boss-Eis. */
+  // Starts the victory animation when Pepe collects the boss egg.
   collectBossEgg() {
-    // Das Ei bleibt nach dem letzten Treffer kurz sichtbar.
+    // Keep the egg visible briefly after the final hit.
     if (gameTime() - this.bossEggAppearedAt < 700) return;
     if (this.bossEgg && this.character.isColliding(this.bossEgg)) {
       this.bossEgg.stopAnimation();
@@ -295,9 +286,8 @@ class World {
     }
   }
 
-  /** Entfernt eingesammelte Eier und aktualisiert den Zähler. */
+  // Removes collected eggs and updates the egg counter.
   collectGoldenEggs() {
-    // Bei filter() bleibt ein Ei nur mit true in der Liste.
     this.goldenEggs = this.goldenEggs.filter((egg) => {
       if (this.character.canCollect(egg, this.character.eggCollectExtra)) {
         egg.stopAnimation();
@@ -306,13 +296,11 @@ class World {
       }
       return true;
     });
-    // Gesammelte Eier sind alle Eier minus die übrigen im Level.
     this.eggCounter.amount = this.eggCounter.total - this.goldenEggs.length;
   }
 
-  /** Spielt Sammelgeräusche mit Abstand zueinander ab. */
+  // Spaces out the egg collection sounds.
   playEggSound() {
-    // Bei mehreren Eiern liegen die Töne kurz auseinander.
     const now = gameTime();
     const delay = Math.max(0, this.nextEggSoundAt - now);
     this.nextEggSoundAt = now + delay + 120;
@@ -323,20 +311,19 @@ class World {
     }
   }
 
-  /** Entfernt eingesammelte Chilis und erhöht den Vorrat. */
+  // Removes collected chilis and increases the chili supply.
   collectChilis() {
     this.chilis = this.chilis.filter((chili) => {
       if (this.character.canCollect(chili)) {
         this.chiliCounter.amount++;
         this.character.playSound(this.chiliSound);
-        // Die eingesammelte Chili verschwindet aus dem Level.
         return false;
       }
       return true;
     });
   }
 
-  /** Aktualisiert die Runde und plant das nächste Bild. */
+  // Updates the game, draws it, and schedules the next frame.
   draw() {
     if (this.stopped || pausedAt !== null) return;
     this.updateFrame();
@@ -344,19 +331,17 @@ class World {
     this.animationFrame = requestAnimationFrame(() => this.draw());
   }
 
-  /** Aktualisiert Spielstand, Sammelobjekte und Chili-Treffer. */
+  // Updates the game state, collectibles, and chili impacts.
   updateFrame() {
     updatePlayButton(this);
     if (this.character.isDead() || this.bossEggCollectedAt !== null) {
       fadeBackgroundMusic();
     }
-    // Pro Bild prüfen, damit Pepe auch beim Springen einsammelt.
     if (!this.character.isDead()) {
       this.collectGoldenEggs();
       this.collectChilis();
       this.collectBossEgg();
     }
-    // Fliegende Chilis bei jedem Bild auf Treffer prüfen.
     this.checkChiliHits();
   }
 }

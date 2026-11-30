@@ -3,7 +3,7 @@ class Cloud extends MovableObject {
     height = 250;
     width = 400;
 
-    /** Lädt eine Wolke für den Hintergrund. */
+    // Loads a cloud sprite for the background.
     constructor() {
         super().loadImage('img/5_background/layers/4_clouds/1.png')
 
@@ -12,7 +12,7 @@ class Cloud extends MovableObject {
     }
 
 
-    /** Lässt die Wolke nach links ziehen. */
+    // Moves the cloud to the left.
     animate() {
         this.moveLeft();
     }

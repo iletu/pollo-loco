@@ -7,7 +7,7 @@ class HealthHearts extends DrawableObject {
   width = 224 * this.scale;
   percentage = 100;
 
-  /** Lädt Herzsymbol und Porträt der Lebensanzeige. */
+  // Loads the heart icon and portrait for the health bar.
   constructor(portrait) {
     super();
     this.loadImage("img/7_statusbars/3_icons/icon_health_red.png");
@@ -15,16 +15,16 @@ class HealthHearts extends DrawableObject {
     this.portrait = this.imageCache[portrait];
   }
 
-  /** Aktualisiert den Füllstand der Lebensanzeige in Prozent. */
+  // Updates the fill level of the health bar as a percentage.
   setPercentage(percentage) {
     this.percentage = percentage;
   }
 
-  /** Zeichnet Herzleiste und Porträt in derselben Skalierung. */
+  // Draws the hearts and portrait at the same scale.
   draw(ctx) {
     const y = this.y + 26;
     const panelX = this.x + 32;
-    // Porträt und Herzen gemeinsam um ihre Zeilenmitte verkleinern.
+    // Scale the portrait and hearts around the middle of the row.
     const centerY = y + 12;
     ctx.save();
     ctx.translate(this.x, centerY);
@@ -36,7 +36,7 @@ class HealthHearts extends DrawableObject {
     ctx.restore();
   }
 
-  /** Zeichnet den Hintergrund der Herzleiste. */
+  // Draws the health bar panel.
   drawPanel(ctx, panelX, y) {
     ctx.beginPath();
     ctx.roundRect(panelX, y - 2, 192, 28, 11);
@@ -47,7 +47,7 @@ class HealthHearts extends DrawableObject {
     ctx.stroke();
   }
 
-  /** Zeigt alle fünf Herzen mit ihrem jeweiligen Füllstand. */
+  // Draws all five hearts with their current fill levels.
   drawHearts(ctx, panelX, y) {
     ctx.save();
     for (let i = 0; i < 5; i++) {
@@ -59,13 +59,13 @@ class HealthHearts extends DrawableObject {
     ctx.restore();
   }
 
-  /** Zeichnet eine Herzschicht mit der gewünschten Deckkraft. */
+  // Draws a heart layer at the given opacity.
   drawHeartLayer(ctx, x, y, fill, opacity) {
     ctx.globalAlpha = opacity;
     this.drawHeart(ctx, x, y, fill);
   }
 
-  /** Zeichnet das Porträt und seine runde Umrandung. */
+  // Draws the portrait and its circular border.
   drawPortrait(ctx, centerY) {
     ctx.save();
     ctx.beginPath();
@@ -81,9 +81,9 @@ class HealthHearts extends DrawableObject {
     ctx.restore();
   }
 
-  /** Zeichnet den gefüllten Ausschnitt eines Herzens. */
+  // Draws the filled portion of a heart.
   drawHeart(ctx, x, y, fill) {
-    // Bei einem Teilherz wird nur der gefüllte Bildausschnitt gezeichnet.
+    // Only draw the filled portion of a partial heart.
     ctx.drawImage(this.img, 0, 0, this.img.naturalWidth * fill, this.img.naturalHeight, x, y - 4, 32 * fill, 32);
   }
 }

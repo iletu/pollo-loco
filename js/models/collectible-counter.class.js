@@ -1,5 +1,5 @@
 class CollectibleCounter extends DrawableObject {
-  /** Erstellt eine Anzeige mit Symbol und Sammelmenge. */
+  // Creates a counter with an icon and a collectible total.
   constructor(icon, total) {
     super();
     this.y = 25;
@@ -10,7 +10,7 @@ class CollectibleCounter extends DrawableObject {
     this.loadImage(icon);
   }
 
-  /** Zeichnet den Zähler mit Hintergrund, Symbol und Anzahl. */
+  // Draws the counter panel, its icon, and its current amount.
   draw(ctx) {
     ctx.save();
     this.drawPanel(ctx);
@@ -18,7 +18,7 @@ class CollectibleCounter extends DrawableObject {
     ctx.restore();
   }
 
-  /** Zeichnet das braune Schild des Zählers. */
+  // Draws the brown counter panel.
   drawPanel(ctx) {
     const background = ctx.createLinearGradient(0, this.y, 0, this.y + this.height);
     background.addColorStop(0, "#704022");
@@ -32,7 +32,7 @@ class CollectibleCounter extends DrawableObject {
     ctx.stroke();
   }
 
-  /** Zeichnet Symbol und Anzahl. */
+  // Draws the icon and current amount.
   drawAmount(ctx) {
     ctx.drawImage(this.img, this.x - 3, this.y - 6, 38, 38);
     ctx.font = "bold 15px sans-serif";

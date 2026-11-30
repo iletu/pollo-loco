@@ -1,12 +1,13 @@
+// The final opponent, with a chili phase and a faster stomp phase.
 class Endboss extends MovableObject {
     height = 350;
     width = 250;
     y = 100;
-    IMAGE_GUARD = 'img/4_enemie_boss_chicken/3_attack/G18.png';
+    IMAGE_GUARD = 'img/4_enemie_boss_chicken/3_attack/G18.png'; // Path to the raised-wing sprite used while blocking hits.
     speed = 2;
     activated = false;
-    stepsUntilChange = 60;
-    guardFrame = 0;
+    stepsUntilChange = 60; // Movement updates remaining before the next change of speed and direction.
+    guardFrame = 0; // Position in the 14-step animation cycle. Steps 8 through 13 show the guard.
 
     IMAGES_WALKING = [
         'img/4_enemie_boss_chicken/1_walk/G1.png',
@@ -26,7 +27,7 @@ class Endboss extends MovableObject {
         'img/4_enemie_boss_chicken/2_alert/G12.png',
     ];
 
-    /** Lädt die Bossbilder und legt den Laufbereich fest. */
+    // Loads the boss sprites and sets a patrol area extending 500 pixels to the left.
     constructor(x) {
         super();
         this.loadImage(this.IMAGES_ALERT[0]);
@@ -40,13 +41,13 @@ class Endboss extends MovableObject {
         this.animate();
     };
 
-    /** Startet Bewegung und Bildwechsel des Bosses. */
+    // Starts separate timers for movement and sprite changes. The sprite updates every 200 ms.
     animate() {
         this.movementInterval = setGameInterval(() => this.updateMovement(), 1000 / 60);
         this.animationInterval = setGameInterval(() => this.updateAnimation(), 200);
     }
 
-    /** Aktiviert den Boss, sobald er ins Bild kommt, und bewegt ihn. */
+    // Activates the boss when he enters the visible play area and updates his movement.
     updateMovement() {
         if (!this.world || this.world.character.isDead()) return;
         if (this.x + this.world.camera_x < this.world.canvas.width) this.activated = true;
@@ -56,7 +57,7 @@ class Endboss extends MovableObject {
         this.patrol();
     }
 
-    /** Zeigt die Warte-, Lauf- oder Schutzpose des Eierwächters. */
+    // Plays the alert or walking animation, or shows the raised-wing guard sprite.
     updateAnimation() {
         if (this.isDead() || this.isHurt()) return;
         if (!this.activated) {
@@ -71,12 +72,12 @@ class Endboss extends MovableObject {
         }
     }
 
-    /** Der Boss blockt Treffer, solange die angehobenen Flügel sichtbar sind. */
+    // Checks the displayed sprite so the protection matches the visible pose.
     isGuarding() {
         return this.img === this.imageCache[this.IMAGE_GUARD];
     }
 
-    /** Wählt ein neues Tempo, eine Richtung und die Dauer bis zum Wechsel. */
+    // Chooses a new speed, direction, and duration based on the boss's remaining energy.
     changePace() {
         if (this.energy <= 40) {
             this.changeStompPhasePace();
@@ -87,7 +88,7 @@ class Endboss extends MovableObject {
         this.stepsUntilChange = 50 + Math.floor(Math.random() * 60);
     }
 
-    /** Läuft in der Sprungphase schneller und öfter auf Pepe zu. */
+    // In the stomp phase, increases speed and uses both sprite centers to steer toward Pepe 75% of the time.
     changeStompPhasePace() {
         const pepeCenter = this.world.character.x + this.world.character.width / 2;
         const bossCenter = this.x + this.width / 2;
@@ -96,7 +97,7 @@ class Endboss extends MovableObject {
         this.stepsUntilChange = 30 + Math.floor(Math.random() * 40);
     }
 
-    /** Dreht an den Grenzen des Laufbereichs um. */
+    // Moves the boss within the patrol area and reverses direction at either edge.
     patrol() {
         if (this.otherDirection) {
             this.x = Math.min(this.x + this.speed, this.rightEdge);
@@ -107,9 +108,9 @@ class Endboss extends MovableObject {
         }
     }
 
-    /** Schwächt den Boss und hebt nach einem überlebten Treffer die Flügel. */
+    // Applies 20 damage, shrinks the boss, and raises his wings immediately if he survives.
     hit() {
-        // Der Endboss hat 100 Energie. Eine Chili zieht 20 ab.
+        // At 40 energy, the next movement update after the guard starts the faster phase.
         super.hit(20);
         this.shrink();
         if (this.energy === 40) this.stepsUntilChange = 0;
@@ -122,11 +123,10 @@ class Endboss extends MovableObject {
         }
     }
 
-    /** Verkleinert den Boss und hält seine Füße am Boden. */
+    // Shrinks the sprite around its horizontal center and keeps its feet at ground level.
     shrink() {
         this.width -= 25;
         this.height -= 35;
-        // Der Boss schrumpft zur Mitte hin und bleibt am Boden.
         this.x += 12.5;
         this.y += 35;
     }

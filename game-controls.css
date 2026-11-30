@@ -40,7 +40,7 @@
     display: none;
 }
 
-/* Im Querformat sind die Touchbuttons während des Spiels sichtbar. */
+/* Show touch controls during play in landscape orientation. */
 @media (hover: none) and (orientation: landscape) {
     body:has(.game-frame) {
         min-height: 100dvh;
@@ -96,7 +96,7 @@
     }
 }
 
-/* Im Hochformat erscheint der Hinweis zum Drehen des Geräts. */
+/* Show the rotate-device message in portrait orientation. */
 @media (hover: none) and (orientation: portrait) {
     body:has(.game-frame)::before,
     body:has(.game-toolbar) .game-frame {

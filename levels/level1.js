@@ -1,10 +1,10 @@
-/** Erstellt das erste Level aus Gegnern, Wolken und Landschaft. */
+// Creates the first level with its enemies, clouds, and scenery.
 function createLevel1() {
     const levelEndX = 5080;
     return new Level(createLevelEnemies(levelEndX), [new Cloud()], createBackground(), levelEndX);
 }
 
-/** Reiht die vier Hintergrundebenen pro Abschnitt aneinander. */
+// Places four background layers in every level segment.
 function createBackground() {
     const path = 'img/5_background/layers';
     const backgroundObjects = [];
@@ -20,7 +20,7 @@ function createBackground() {
     return backgroundObjects;
 }
 
-/** Erstellt die Gegner des ersten Levels. */
+// Creates the enemies for the first level.
 function createLevelEnemies(levelEndX) {
     return [
         new Chicken(), new Chicken(), new Chicken(),
@@ -35,7 +35,7 @@ function createLevelEnemies(levelEndX) {
     ];
 }
 
-/** Erstellt die goldenen Eier an ihren festen Positionen. */
+// Creates the golden eggs at fixed level positions.
 function createGoldenEggs() {
     const positions = [
         [250, 270], [285, 205], [320, 270], [700, 205], [850, 270],
@@ -46,7 +46,7 @@ function createGoldenEggs() {
     return positions.map(([x, y]) => new GoldenEgg(x, y));
 }
 
-/** Erstellt die Chilis an ihren festen Positionen. */
+// Creates the chilis at fixed level positions.
 function createChilis() {
     const positions = [
         [220, 335], [480, 265], [625, 200], [1100, 335], [1350, 245],

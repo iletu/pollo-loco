@@ -5,7 +5,7 @@ class Level {
     level_end_x;
     backgroundEndX;
 
-    /** Speichert die Levelobjekte und berechnet den rechten Hintergrundrand. */
+    // Stores the level objects and calculates the right edge of the background.
     constructor(enemies, clouds, backgroundObjects, levelEndX) {
         this.enemies = enemies;
         this.clouds = clouds;

@@ -2,7 +2,7 @@ class SmallChicken extends Chicken {
     width = 45;
     height = 45;
     y = 380;
-    /** Erstellt ein Küken mit eigenem Tempo und Laufbereich. */
+    // Creates a chick with its own speed and patrol range.
     constructor(x, patrolDistance, speed) {
         super(x, 'chicken_small', 120);
         this.leftEdge = x - patrolDistance;
@@ -12,12 +12,12 @@ class SmallChicken extends Chicken {
         this.stepsUntilChange = 20 + Math.floor(Math.random() * 40);
     }
 
-    /** Startet die zufällige Laufbewegung des Kükens. */
+    // Starts the chick's movement timer.
     startMoving() {
         return setGameInterval(() => this.updateMovement(), 1000 / 60);
     }
 
-    /** Wählt gelegentlich ein neues Lauftempo und bewegt das Küken. */
+    // Occasionally changes the chick's pace and moves it.
     updateMovement() {
         this.stepsUntilChange--;
         if (this.stepsUntilChange <= 0) {
@@ -28,7 +28,7 @@ class SmallChicken extends Chicken {
         this.patrol();
     }
 
-    /** Dreht an den Grenzen des Laufbereichs um. */
+    // Reverses direction at either patrol boundary.
     patrol() {
         if (this.otherDirection) {
             this.x = Math.min(this.x + this.speed, this.rightEdge);
