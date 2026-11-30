@@ -84,6 +84,7 @@ window.addEventListener("pointerdown", (event) => {
 
 function init() {
   canvas = document.getElementById("canvas");
+  setupTouchControls();
   document.getElementById("mute-button").setAttribute("aria-pressed", String(isMuted));
 }
 
@@ -119,16 +120,59 @@ function stopGame() {
 }
 
 function setGameScreen(isPlaying) {
-  canvas.hidden = !isPlaying;
+  canvas.closest(".game-view").hidden = !isPlaying;
+  document.getElementById("try-again-button").hidden = true;
+  document.getElementById("touch-controls").hidden = !isPlaying;
   document.getElementById("home-screen").hidden = isPlaying;
   document.getElementById("home-button").hidden = !isPlaying;
   const wideButton = document.getElementById("wide-button");
   wideButton.hidden = !isPlaying;
   if (!isPlaying) {
-    if (document.fullscreenElement === canvas.parentElement) {
+    if (document.fullscreenElement === canvas.closest(".game-frame")) {
       toggleCanvasWidth();
     }
   }
+}
+
+function setupTouchControls() {
+  const controls = document.getElementById("touch-controls");
+  controls.addEventListener("contextmenu", (event) => event.preventDefault());
+  for (const button of controls.querySelectorAll("button")) {
+    button.addEventListener("pointerdown", pressTouchButton);
+    button.addEventListener("lostpointercapture", releaseTouchButton);
+  }
+  window.addEventListener("blur", () => Object.assign(keyboard, new Keyboard()));
+  const mobilePortrait = window.matchMedia(
+    "(hover: none) and (orientation: portrait)",
+  );
+  mobilePortrait.addEventListener("change", pauseInPortrait);
+}
+
+function pauseInPortrait(event) {
+  if (!event.matches || !world || pausedAt !== null) return;
+  if (world.character.isDead() || world.bossEggCollectedAt !== null) return;
+  toggleGamePause({ detail: 0 });
+}
+
+function pressTouchButton(event) {
+  if (!world || pausedAt !== null || event.button !== 0) return;
+  const button = event.currentTarget;
+  const key = button.dataset.key;
+  event.preventDefault();
+  if (button.dataset.activePointer !== undefined || keyboard[key]) return;
+  button.dataset.activePointer = String(event.pointerId);
+  button.setPointerCapture(event.pointerId);
+  world.character.lastAction = gameTime();
+  startBackgroundMusic();
+  keyboard[key] = true;
+  if (key === "D") world.throwChili();
+}
+
+function releaseTouchButton(event) {
+  const button = event.currentTarget;
+  if (button.dataset.activePointer !== String(event.pointerId)) return;
+  delete button.dataset.activePointer;
+  keyboard[button.dataset.key] = false;
 }
 
 async function toggleCanvasWidth() {
@@ -136,7 +180,7 @@ async function toggleCanvasWidth() {
     if (document.fullscreenElement) {
       await document.exitFullscreen();
     } else {
-      await canvas.parentElement.requestFullscreen();
+      await canvas.closest(".game-frame").requestFullscreen();
     }
   } catch {
     // Der Browser kann Vollbild verweigern.
@@ -144,7 +188,7 @@ async function toggleCanvasWidth() {
 }
 
 document.addEventListener("fullscreenchange", () => {
-  const isFullscreen = document.fullscreenElement === canvas?.parentElement;
+  const isFullscreen = document.fullscreenElement === canvas?.closest(".game-frame");
   const button = document.getElementById("wide-button");
   button.setAttribute("aria-pressed", String(isFullscreen));
   button.setAttribute("aria-label", isFullscreen ? "Vollbild verlassen" : "Vollbild öffnen");

@@ -8,6 +8,8 @@ class World {
   ctx;
   keyboard;
   camera_x = 0;
+  touchingCactus = false;
+  touchingChickens = new Set();
   previousPlayerBottom;
   statusBar = new HealthHearts("img/7_statusbars/3_icons/pepe-portrait.png");
   endboss = null;
@@ -191,14 +193,8 @@ class World {
     if (this.character.isDead() || this.bossEggCollectedAt !== null) {
       return;
     }
-    // Für Gegnerkontakt zählt Pepes roter Rahmen.
     const hitbox = this.character.getHitbox(this.character.otherDirection);
-    this.cacti.forEach((cactus) => {
-      if (cactus.touches(hitbox) && !this.character.isHurt()) {
-        this.character.hit(5);
-        this.statusBar.setPercentage(this.character.energy);
-      }
-    });
+    this.checkCactusContact(hitbox);
     if (this.character.isDead()) {
       return;
     }
@@ -213,12 +209,37 @@ class World {
     if (this.checkStomp(feet, previousBottom, bottom)) {
       return;
     }
-    this.level.enemies.forEach((enemy) => {
-      if (!enemy.isDead() && enemy.isColliding(hitbox) && !this.character.isHurt()) {
+    this.checkEnemyContact(hitbox);
+  }
+
+  checkEnemyContact(hitbox) {
+    const chickensInContact = new Set();
+    for (const enemy of this.level.enemies) {
+      if (enemy.isDead() || !enemy.isColliding(hitbox)) continue;
+      const isChicken = enemy instanceof Chicken;
+      const newChickenContact = isChicken && !this.touchingChickens.has(enemy);
+      if (isChicken) chickensInContact.add(enemy);
+      if (!this.character.isDead() && (newChickenContact || !this.character.isHurt())) {
         this.character.hit(5);
-        this.statusBar.setPercentage(this.character.energy);
+        this.updateHealthBar();
       }
-    });
+    }
+    this.touchingChickens = chickensInContact;
+  }
+
+  checkCactusContact(hitbox) {
+    const touchesCactus = this.cacti.some((cactus) => cactus.touches(hitbox));
+    // Der erste Kontakt sticht auch während des Schutzes nach einem Treffer.
+    if (touchesCactus && (!this.touchingCactus || !this.character.isHurt())) {
+      this.character.hit(5);
+      this.updateHealthBar();
+    }
+    this.touchingCactus = touchesCactus;
+  }
+
+  updateHealthBar() {
+    const percentage = this.character.energy / this.character.maxEnergy * 100;
+    this.statusBar.setPercentage(percentage);
   }
 
   checkStomp(hitbox, previousBottom, bottom) {
@@ -330,7 +351,7 @@ class World {
   collectGoldenEggs() {
     // Bei filter() bleibt ein Ei nur mit true in der Liste.
     this.goldenEggs = this.goldenEggs.filter((egg) => {
-      if (this.character.canCollect(egg)) {
+      if (this.character.canCollect(egg, this.character.eggCollectExtra)) {
         egg.stopAnimation();
         this.playEggSound();
         return false;
@@ -383,8 +404,8 @@ class World {
     this.checkChiliHits();
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
+    this.drawBackground();
     this.ctx.translate(this.camera_x, 0);
-    this.addObjectsToMap(this.level.backgroundObjects);
     this.addObjectsToMap(this.cacti);
     this.addObjectsToMap(this.goldenEggs);
     this.addObjectsToMap(this.chilis);
@@ -421,7 +442,7 @@ class World {
     this.drawBossHint();
     if (this.character.isDead() &&
         this.getRetreatX() + this.camera_x + this.character.width <= 0) {
-      this.drawEndMessage("Try Again!");
+      document.getElementById("try-again-button").hidden = false;
     } else if (!this.character.isDead() &&
         this.bossEggCollectedAt !== null && !this.isCelebrating()) {
       this.drawEndMessage("You Win!");
@@ -666,6 +687,14 @@ class World {
     objects.forEach((o) => {
       this.addToMap(o);
     });
+  }
+
+  drawBackground() {
+    this.ctx.save();
+    // Ganze Pixel halten die Kanten der Hintergrundbilder bündig.
+    this.ctx.translate(Math.round(this.camera_x), 0);
+    this.addObjectsToMap(this.level.backgroundObjects);
+    this.ctx.restore();
   }
 
   addToMap(mo) {

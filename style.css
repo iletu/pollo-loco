@@ -147,11 +147,15 @@ body::before {
     background-size: auto, 320px 185px;
 }
 
+canvas,
+.home-screen {
+    aspect-ratio: 16 / 9;
+}
+
 canvas {
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 16 / 9;
     border-radius: 14px;
     background-color: black;
 }
@@ -170,13 +174,43 @@ canvas {
     filter: none;
 }
 
-.game-frame:fullscreen canvas {
+.game-view {
+    position: relative;
+    container-type: inline-size;
+}
+
+#try-again-button {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 0 0.25em;
+    border: 2px solid #b47742;
+    border-radius: 14px;
+    background: #492819;
+    color: #ffd573;
+    font: 8cqw / 1 "El Rio Lobo", serif;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#try-again-button:hover,
+#try-again-button:focus-visible {
+    border-color: #ffd573;
+    background: #653920;
+}
+
+.game-frame:fullscreen .game-view {
     position: absolute;
     inset: 0;
     margin: auto;
     width: min(100vw, calc(100dvh * 16 / 9));
     height: auto;
     max-height: 100dvh;
+    height: fit-content;
+}
+
+.game-frame:fullscreen canvas {
     border-radius: 0;
 }
 
@@ -199,7 +233,6 @@ canvas {
 
 .home-screen {
     position: relative;
-    aspect-ratio: 3 / 2;
     box-sizing: border-box;
     border-radius: 14px;
     overflow: hidden;
@@ -210,13 +243,14 @@ canvas {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center calc(52% - 8px);
 }
 
 .home-caption {
     position: absolute;
     inset: 0 0 auto;
     margin: 0;
-    padding: clamp(28px, 6vw, 44px) 16px 20px;
+    padding: clamp(2px, 4vw - 12px, 16px) 16px 20px;
     background: linear-gradient(#29150dbf, transparent);
     color: #ffd573;
     font: 400 clamp(18px, 4vw, 30px) / 1.08 "El Rio Lobo", serif;
@@ -282,7 +316,6 @@ canvas {
 }
 
 #home-button,
-#help-button,
 #wide-button,
 .legal-home-link {
     box-sizing: border-box;
@@ -312,8 +345,86 @@ canvas {
     outline-offset: 2px;
 }
 
-.home-icon,
-.direction-icon {
+#touch-controls,
+.rotate-notice {
+    display: none;
+}
+
+/* Im Querformat sind die Touchbuttons während des Spiels sichtbar. */
+@media (hover: none) and (orientation: landscape) {
+    body:has(.game-frame) {
+        padding: 6px;
+    }
+
+    body:has(.game-frame)::before {
+        display: none;
+    }
+
+    .game-frame:not(:fullscreen) {
+        width: min(700px, 100%, calc((100dvh - 90px) * 16 / 9));
+    }
+
+    .game-frame .game-title {
+        display: none;
+    }
+
+    .game-frame:not(:fullscreen) .game-toolbar {
+        min-height: 44px;
+    }
+
+    #touch-controls {
+        position: absolute;
+        inset: auto 14px 60px;
+        display: flex;
+        justify-content: space-between;
+        pointer-events: none;
+    }
+
+    .game-frame:fullscreen #touch-controls {
+        bottom: 56px;
+    }
+
+    .touch-group {
+        display: flex;
+        gap: 8px;
+    }
+
+    .touch-group button {
+        min-width: 44px;
+        min-height: 44px;
+        border: 2px solid #df932f;
+        border-radius: 50%;
+        background: #492819d9;
+        color: #ffd573;
+        font: bold 22px sans-serif;
+        touch-action: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        pointer-events: auto;
+        cursor: pointer;
+    }
+}
+
+/* Im Hochformat erscheint der Hinweis zum Drehen des Geräts. */
+@media (hover: none) and (orientation: portrait) {
+    body:has(.game-frame)::before,
+    body:has(.game-toolbar) .game-frame {
+        display: none;
+    }
+
+    .rotate-notice {
+        display: block;
+        margin: auto;
+        padding: 16px;
+        border-radius: 12px;
+        background: #492819;
+        color: #ffd573;
+        text-align: center;
+        font: bold 18px sans-serif;
+    }
+}
+
+.home-icon {
     display: block;
     width: 22px;
     height: 22px;
@@ -324,13 +435,6 @@ canvas {
 .home-icon {
     clip-path: polygon(50% 5%, 100% 48%, 85% 48%, 85% 95%, 60% 95%,
         60% 66%, 40% 66%, 40% 95%, 15% 95%, 15% 48%, 0 48%);
-}
-
-.direction-icon {
-    clip-path: polygon(50% 0, 70% 22%, 60% 22%, 60% 40%, 78% 40%, 78% 30%,
-        100% 50%, 78% 70%, 78% 60%, 60% 60%, 60% 78%, 70% 78%, 50% 100%,
-        30% 78%, 40% 78%, 40% 60%, 22% 60%, 22% 70%, 0 50%, 22% 30%,
-        22% 40%, 40% 40%, 40% 22%, 30% 22%);
 }
 
 #restart-button {
@@ -346,6 +450,7 @@ canvas {
     cursor: pointer;
 }
 
+#help-button,
 #mute-button {
     position: relative;
     width: 34px;
@@ -357,6 +462,7 @@ canvas {
     cursor: pointer;
 }
 
+#help-button img,
 #mute-button img,
 #restart-button img {
     display: block;

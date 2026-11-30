@@ -43,7 +43,20 @@
             <img class="home-trailer" src="./img/12_ui/trailer-sun-clouds.png" alt="Pepe flieht mit einem goldenen Ei vor dem Eierwächter und seiner Hühnerschar.">
             <p class="home-caption">Hol dir die goldenen Eier<br>und stell dich dem Eierwächter!</p>
         </section>
-        <canvas id="canvas" width="854" height="480" tabindex="-1" hidden></canvas>
+        <div class="game-view" hidden>
+            <canvas id="canvas" width="854" height="480" tabindex="-1"></canvas>
+            <button id="try-again-button" type="button" onclick="restartGame(event)" hidden>Try Again!</button>
+        </div>
+        <div id="touch-controls" aria-label="Touchsteuerung" hidden>
+            <div class="touch-group">
+                <button type="button" data-key="LEFT" aria-label="Nach links">←</button>
+                <button type="button" data-key="RIGHT" aria-label="Nach rechts">→</button>
+            </div>
+            <div class="touch-group">
+                <button type="button" data-key="SPACE" aria-label="Springen">↑</button>
+                <button type="button" data-key="D" aria-label="Chili werfen">🌶️</button>
+            </div>
+        </div>
         <div class="game-toolbar">
             <button id="home-button" type="button" aria-label="Zur Startseite" onclick="showHome()" hidden>
                 <span class="home-icon" aria-hidden="true"></span>
@@ -56,7 +69,7 @@
                 <img src="./img/7_statusbars/3_icons/sound-on.png" alt="" draggable="false">
             </button>
             <button id="help-button" type="button" aria-label="Spielanleitung öffnen" aria-haspopup="dialog" aria-controls="help-dialog" onclick="document.getElementById('help-dialog').showModal()">
-                <span class="direction-icon" aria-hidden="true"></span>
+                <img src="./img/7_statusbars/3_icons/info.png" alt="" draggable="false">
             </button>
             <button id="wide-button" type="button" aria-label="Vollbild öffnen" aria-controls="canvas" aria-pressed="false" onclick="toggleCanvasWidth()" hidden>
                 <span aria-hidden="true">⛶</span>
@@ -64,6 +77,7 @@
         </div>
     </div>
 
+    <p class="rotate-notice">Dreh dein Gerät ins Querformat, um zu spielen.</p>
     <footer class="game-footer">
         <a class="legal-link" href="./impressum.html">Impressum</a>
     </footer>

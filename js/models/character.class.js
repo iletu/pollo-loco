@@ -1,6 +1,8 @@
 class Character extends MovableObject {
   height = 280;
   width = 150;
+  maxEnergy = 75; // Fünf Herzen mit je 15 Energiepunkten.
+  energy = this.maxEnergy;
   offset = { top: 105, right: 44, bottom: 15, left: 22 };
   hurtDuration = 1000; // Eine Sekunde Schutz nach einem Treffer.
   // y = 155;
@@ -9,6 +11,7 @@ class Character extends MovableObject {
   jumpSpeed = 30; // Sprunghöhe zum Überspringen der Kakteen.
   jumpState = "idle";
   jumpFrame = 0;
+  eggCollectExtra = 4;
 
   lastAction = gameTime(); // Merkt sich die Zeit der letzten Aktion.
   lastRestAnimation = 0; // Zeitpunkt des letzten Idle- oder Sleep-Bildwechsels.
@@ -239,22 +242,22 @@ class Character extends MovableObject {
     this.world.camera_x = cameraX;
   }
 
-  getCollectArea(mirrored = false) {
+  getCollectArea(mirrored = false, extraFront = 0) {
     const left = mirrored ? this.offset.right : this.offset.left;
     const right = mirrored ? this.offset.left : this.offset.right;
     const bodyCenterX = this.x + (left + this.width - right) / 2;
     const collectWidth = 78;
     const collectTop = this.offset.top + 14;
     return {
-      x: bodyCenterX - collectWidth / 2,
+      x: bodyCenterX - collectWidth / 2 - (mirrored ? extraFront : 0),
       y: this.y + collectTop,
-      width: collectWidth,
+      width: collectWidth + extraFront,
       height: this.height - collectTop - this.offset.bottom,
     };
   }
 
-  canCollect(item) {
-    const area = this.getCollectArea(this.otherDirection);
+  canCollect(item, extraFront = 0) {
+    const area = this.getCollectArea(this.otherDirection, extraFront);
     const itemCenterX = item.x + item.width / 2;
     const itemCenterY = item.y + item.height / 2;
 
