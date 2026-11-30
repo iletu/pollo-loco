@@ -179,7 +179,7 @@ canvas {
     container-type: inline-size;
 }
 
-#try-again-button {
+#round-end-button {
     position: absolute;
     top: 50%;
     left: 50%;
@@ -194,14 +194,14 @@ canvas {
     cursor: pointer;
 }
 
-#try-again-button:hover,
-#try-again-button:focus-visible {
+#round-end-button:hover,
+#round-end-button:focus-visible {
     border-color: #ffd573;
     background: #653920;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    #try-again-button:not([hidden]) {
+    #round-end-button:not([hidden]) {
         animation: end-message-fade 350ms ease-out both;
     }
 }

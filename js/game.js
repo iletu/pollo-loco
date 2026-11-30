@@ -131,7 +131,7 @@ function resetGameSounds() {
 /** Wechselt zwischen Startseite und Spielfläche. */
 function setGameScreen(isPlaying) {
   canvas.closest(".game-view").hidden = !isPlaying;
-  document.getElementById("try-again-button").hidden = true;
+  document.getElementById("round-end-button").hidden = true;
   document.getElementById("touch-controls").hidden = !isPlaying;
   document.getElementById("home-screen").hidden = isPlaying;
   document.getElementById("home-button").hidden = !isPlaying;

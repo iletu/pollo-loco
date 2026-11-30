@@ -62,13 +62,19 @@ class WorldRenderer {
 
   /** Zeigt die passende Meldung, sobald die Runde beendet ist. */
   drawRoundEnd() {
+    const button = document.getElementById("round-end-button");
+    if (!button.hidden) return;
     if (this.world.character.isDead() &&
         this.getRetreatX() + this.world.camera_x + this.world.character.width <= 0) {
-      document.getElementById("try-again-button").hidden = false;
+      button.textContent = "Try Again!";
     } else if (!this.world.character.isDead() &&
         this.world.bossEggCollectedAt !== null && !this.isCelebrating()) {
-      this.drawEndMessage("You Win!", this.getVictoryMessageOpacity());
+      button.textContent = "You Win!";
+    } else {
+      return;
     }
+    button.setAttribute("aria-label", button.textContent + " Spiel neu starten");
+    button.hidden = false;
   }
 
   /** Zeigt die Lebensleiste und spielt beim ersten Auftauchen den Bossruf. */
@@ -247,38 +253,6 @@ class WorldRenderer {
     }
     this.ctx.drawImage(image, x, pepe.y, pepe.width, pepe.height);
     this.ctx.restore();
-  }
-
-  /** Zentriert die Endmeldung auf einem braunen Schild. */
-  drawEndMessage(label, opacity) {
-    this.ctx.save();
-    this.ctx.globalAlpha = opacity;
-    const { width, height } = this.world.canvas;
-    this.ctx.font = '66px "El Rio Lobo", serif';
-    this.ctx.textAlign = "center";
-    this.ctx.textBaseline = "middle";
-    const panelWidth = this.ctx.measureText(label).width + 24;
-    this.drawPanel((width - panelWidth) / 2, height / 2 - 24, panelWidth, 48, 14,
-      this.world.statusBar.BORDER_COLOR);
-    this.drawEndLabel(label, width / 2, height / 2);
-    this.ctx.restore();
-  }
-
-  /** Blendet die Siegesmeldung direkt nach dem Jubel ein. */
-  getVictoryMessageOpacity() {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return 1;
-    const elapsed = gameTime() - this.world.bossEggCollectedAt - this.world.celebrationDuration;
-    const progress = Math.max(0, Math.min(1, elapsed / 350));
-    return 1 - (1 - progress) ** 2;
-  }
-
-  /** Zeichnet die beschriftete Kontur der Endmeldung. */
-  drawEndLabel(label, x, y) {
-    this.ctx.lineWidth = 8;
-    this.ctx.strokeStyle = this.world.statusBar.BACKGROUND_COLOR;
-    this.ctx.fillStyle = "#ffd573";
-    this.ctx.strokeText(label, x, y);
-    this.ctx.fillText(label, x, y);
   }
 
   /** Prüft, ob die Siegesanimation noch läuft. */
