@@ -76,79 +76,75 @@ class Character extends MovableObject {
   };
   activeLoop = null;
 
+  /** Lädt Pepes Grafiken und startet Physik und Animation. */
   constructor() {
     super();
+    this.configureSounds();
+    this.loadImage("img/2_character_pepe/2_walk/W-21.png");
+    for (const images of [this.IMAGES_WALKING, this.IMAGES_JUMPING,
+      this.IMAGES_HURT, this.IMAGES_IDLE, this.IMAGES_SLEEP]) {
+      this.loadImages(images);
+    }
+    this.applyGravity();
+    this.animate();
+  }
+
+  /** Stellt die Lautstärke und Wiederholung von Pepes Geräuschen ein. */
+  configureSounds() {
     this.sounds.running.loop = true;
     this.sounds.running.volume = 0.09;
     this.sounds.jumping.volume = 0.13;
     this.sounds.hurt.volume = 0.10;
     this.sounds.snoring.loop = true;
     this.sounds.snoring.volume = 0.10;
-    this.loadImage("img/2_character_pepe/2_walk/W-21.png");
-    this.loadImages(this.IMAGES_WALKING);
-    this.loadImages(this.IMAGES_JUMPING);
-    this.loadImages(this.IMAGES_HURT);
-    this.loadImages(this.IMAGES_IDLE);
-    this.loadImages(this.IMAGES_SLEEP);
-    this.applyGravity();
-
-    this.animate();
   }
 
+  /** Plant getrennte Schritte für Bewegung und Animation. */
   animate() {
-    const animationInterval = 50;
-    setGameInterval(() => {
-      // Nach Sieg oder Niederlage übernimmt die Abschlussanimation.
-      if (this.isDead() || this.world.bossEggCollectedAt !== null) {
-        return;
-      }
-      const keyboard = this.world.keyboard;
-      const endX = this.world.getPlayerEndX();
-
-      if (keyboard.RIGHT && this.x < endX) {
-        this.x = Math.min(this.x + this.speed, endX);
-        this.otherDirection = false;
-      }
-
-      if (keyboard.LEFT && this.x > 0) {
-        this.x = Math.max(this.x - this.speed, 0);
-        this.otherDirection = true;
-      }
-
-      if (
-        (keyboard.SPACE || keyboard.UP) &&
-        !this.isAboveGround() &&
-        this.speedY === 0 &&
-        this.jumpState === "idle"
-      ) {
-        this.jump();
-      }
-      this.updateCamera();
-    }, 1000 / 60);
-
-    setGameInterval(() => {
-      if (this.isDead()) {
-        return;
-      }
-      if (this.world.bossEggCollectedAt !== null) {
-        return;
-      }
-
-      // Trefferbilder haben Vorrang vor der normalen Bewegung.
-      const hurtFrame = Math.floor(
-        (gameTime() - this.lastHit) / animationInterval,
-      );
-      if (hurtFrame < this.IMAGES_HURT.length) {
-        this.img = this.imageCache[this.IMAGES_HURT[hurtFrame]];
-      } else if (this.isAboveGround()) {
-        this.setLoopSound(null);
-        this.animateJump();
-      } else {
-        this.animateOnGround();
-      }
-    }, animationInterval);
+    setGameInterval(() => this.updateMovement(), 1000 / 60);
+    setGameInterval(() => this.updateAnimation(), 50);
   }
 
+  /** Verarbeitet die Steuerung und verschiebt die Kamera. */
+  updateMovement() {
+    if (this.isDead() || this.world.bossEggCollectedAt !== null) return;
+    const keyboard = this.world.keyboard;
+    this.moveHorizontally(keyboard);
+    if ((keyboard.SPACE || keyboard.UP) && !this.isAboveGround() &&
+        this.speedY === 0 && this.jumpState === "idle") {
+      this.jump();
+    }
+    this.updateCamera();
+  }
+
+  /** Bewegt Pepe innerhalb der Levelgrenzen. */
+  moveHorizontally(keyboard) {
+    const endX = this.world.getPlayerEndX();
+    if (keyboard.RIGHT && this.x < endX) {
+      this.x = Math.min(this.x + this.speed, endX);
+      this.otherDirection = false;
+    }
+    if (keyboard.LEFT && this.x > 0) {
+      this.x = Math.max(this.x - this.speed, 0);
+      this.otherDirection = true;
+    }
+  }
+
+  /** Wählt das aktuelle Bild für Treffer, Sprung oder Bodenbewegung. */
+  updateAnimation() {
+    if (this.isDead() || this.world.bossEggCollectedAt !== null) return;
+    const hurtFrame = Math.floor((gameTime() - this.lastHit) / 50);
+    if (hurtFrame < this.IMAGES_HURT.length) {
+      this.img = this.imageCache[this.IMAGES_HURT[hurtFrame]];
+    } else if (this.isAboveGround()) {
+      this.setLoopSound(null);
+      this.animateJump();
+    } else {
+      this.animateOnGround();
+    }
+  }
+
+  /** Wählt das Bild passend zur vertikalen Sprunggeschwindigkeit. */
   animateJump() {
     // speedY ist beim Aufstieg positiv und beim Fallen negativ.
     const halfJumpSpeed = this.jumpSpeed / 2;
@@ -161,87 +157,74 @@ class Character extends MovableObject {
     }
   }
 
+  /** Spielt Landung, Laufen oder Ruhen auf dem Boden ab. */
   animateOnGround() {
-    // Der Absprung ist bereit. Beim nächsten Physikschritt hebt Pepe ab.
-    if (this.speedY > 0) {
-      return;
-    }
-
-    // Pepe steht wieder am Boden. Jetzt beginnt die Landung.
-    if (this.jumpState === "jumping") {
-      this.jumpState = "landing";
-      this.jumpFrame = 6; // J-37: erstes Landebild
-    }
-
-    if (
-      this.jumpState === "landing" &&
-      this.jumpFrame < this.IMAGES_JUMPING.length
-    ) {
-      this.img = this.imageCache[this.IMAGES_JUMPING[this.jumpFrame]];
-      this.jumpFrame++;
-      this.lastAction = gameTime(); // Die Ruhezeit beginnt nach der Landung.
-      return;
-    }
-
+    if (this.speedY > 0 || this.animateLanding()) return;
     this.jumpState = "idle";
     const keyboard = this.world.keyboard;
-
     if (keyboard.RIGHT || keyboard.LEFT) {
       this.setLoopSound(this.sounds.running);
       this.playAnimation(this.IMAGES_WALKING);
-      this.lastAction = gameTime(); // Wartezeit beim Laufen zurücksetzen.
+      this.lastAction = gameTime();
     } else {
-      let timePassed = gameTime() - this.lastAction;
-      let animationPassed = gameTime() - this.lastRestAnimation;
-
-      if (timePassed >= 15000) {
-        this.setLoopSound(this.sounds.snoring);
-        if (animationPassed >= 250) {
-          this.playAnimation(this.IMAGES_SLEEP);
-          this.lastRestAnimation = gameTime();
-        }
-      } else {
-        this.setLoopSound(null);
-        if (timePassed >= 5000) {
-          if (animationPassed >= 150) {
-            this.playAnimation(this.IMAGES_IDLE);
-            this.lastRestAnimation = gameTime();
-          }
-        } else {
-          this.img = this.imageCache[this.IMAGES_WALKING[0]];
-        }
-      }
+      this.animateRest();
     }
   }
 
+  /** Zeigt nach Bodenkontakt die Landebilder J-37 bis J-39. */
+  animateLanding() {
+    if (this.jumpState === "jumping") {
+      this.jumpState = "landing";
+      this.jumpFrame = 6;
+    }
+    if (this.jumpState !== "landing" || this.jumpFrame >= this.IMAGES_JUMPING.length) return false;
+    this.img = this.imageCache[this.IMAGES_JUMPING[this.jumpFrame]];
+    this.jumpFrame++;
+    this.lastAction = gameTime();
+    return true;
+  }
+
+  /** Wählt Standbild, Idle oder Schlaf nach der Ruhezeit. */
+  animateRest() {
+    const timePassed = gameTime() - this.lastAction;
+    const sleeping = timePassed >= 15000;
+    this.setLoopSound(sleeping ? this.sounds.snoring : null);
+    if (sleeping) {
+      this.playRestFrame(this.IMAGES_SLEEP, 250);
+    } else if (timePassed >= 5000) {
+      this.playRestFrame(this.IMAGES_IDLE, 150);
+    } else {
+      this.img = this.imageCache[this.IMAGES_WALKING[0]];
+    }
+  }
+
+  /** Wechselt das Ruhebild nach Ablauf der Bilddauer. */
+  playRestFrame(images, frameTime) {
+    if (gameTime() - this.lastRestAnimation < frameTime) return;
+    this.playAnimation(images);
+    this.lastRestAnimation = gameTime();
+  }
+
+  /** Hält die Kamera innerhalb der Levelgrenzen. */
   updateCamera() {
-    const canvas = this.world.canvas;
-    const level = this.world.level;
-    // Die Kamera folgt Pepe ab 35 % der Bildschirmbreite.
+    const { canvas, level } = this.world;
     const followX = canvas.width * 0.35 - this.width / 2;
     const cameraEndX = Math.min(0, canvas.width - level.backgroundEndX);
-    const panDistance = 600;
-    const panStartX = level.level_end_x - panDistance;
-    let cameraX = followX - this.x;
-
-    // Auf den letzten 600 Pixeln schwenkt die Kamera bis zum Feldrand.
-    if (this.x > panStartX) {
-      const progress = (this.x - panStartX) / panDistance;
-      const missingDistance = followX - level.level_end_x - cameraEndX;
-      if (missingDistance > 0) {
-        cameraX = cameraX - missingDistance * progress;
-      }
-    }
-
-    if (cameraX > 0) {
-      cameraX = 0;
-    }
-    if (cameraX < cameraEndX) {
-      cameraX = cameraEndX;
-    }
-    this.world.camera_x = cameraX;
+    const pan = this.getCameraPan(followX, cameraEndX);
+    this.world.camera_x = Math.max(cameraEndX, Math.min(0, followX - this.x - pan));
   }
 
+  /** Schwenkt auf den letzten 600 Pixeln bis zum Feldrand. */
+  getCameraPan(followX, cameraEndX) {
+    const panDistance = 600;
+    const levelEnd = this.world.level.level_end_x;
+    const panStart = levelEnd - panDistance;
+    const progress = Math.max(0, (this.x - panStart) / panDistance);
+    const distance = Math.max(0, followX - levelEnd - cameraEndX);
+    return distance * progress;
+  }
+
+  /** Berechnet den Sammelbereich passend zur Blickrichtung. */
   getCollectArea(mirrored = false, extraFront = 0) {
     const left = mirrored ? this.offset.right : this.offset.left;
     const right = mirrored ? this.offset.left : this.offset.right;
@@ -256,6 +239,7 @@ class Character extends MovableObject {
     };
   }
 
+  /** Prüft, ob der Mittelpunkt eines Gegenstands im Sammelbereich liegt. */
   canCollect(item, extraFront = 0) {
     const area = this.getCollectArea(this.otherDirection, extraFront);
     const itemCenterX = item.x + item.width / 2;
@@ -266,6 +250,7 @@ class Character extends MovableObject {
       itemCenterY >= area.y && itemCenterY <= area.y + area.height;
   }
 
+  /** Berechnet Pepes Trefferbereich in der aktuellen Blickrichtung. */
   getHitbox(mirrored = false) {
     const left = mirrored ? this.offset.right : this.offset.left;
     return {
@@ -276,6 +261,7 @@ class Character extends MovableObject {
     };
   }
 
+  /** Berechnet den Bereich von Pepes Schuhen für Treffer von oben. */
   getFootHitbox() {
     // Der schmale Bereich umfasst die Schuhe in Pepes fallender Sprungpose.
     const footWidth = this.width * 0.27;
@@ -291,6 +277,7 @@ class Character extends MovableObject {
     };
   }
 
+  /** Startet den Absprung und setzt Pepes Animationszustand. */
   jump() {
     this.setLoopSound(null);
     this.playSound(this.sounds.jumping);
@@ -301,18 +288,21 @@ class Character extends MovableObject {
     this.animateJump();
   }
 
+  /** Zieht Lebenspunkte ab und spielt das Treffergeräusch. */
   hit(damage) {
     super.hit(damage);
     this.setLoopSound(null);
     this.playSound(this.sounds.hurt);
   }
 
+  /** Spielt einen Audioclip des Spiels ab. */
   playSound(sound) {
     sound.currentTime = 0;
     // Der Browser kann Ton vor der ersten Eingabe blockieren.
     sound.play().catch(() => {});
   }
 
+  /** Wechselt zwischen Pepes Lauf- und Schlafgeräuschen. */
   setLoopSound(sound) {
     // Die Schleife nur beim Wechsel der Animation starten oder stoppen.
     if (this.activeLoop === sound) {

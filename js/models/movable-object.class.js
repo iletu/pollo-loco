@@ -11,6 +11,7 @@ class MovableObject extends DrawableObject {
 
   groundY = 155;
 
+  /** Aktualisiert Höhe und vertikale Geschwindigkeit durch Schwerkraft. */
   applyGravity() {
     return setGameInterval(() => {
       if (this.isAboveGround() || this.speedY > 0) {
@@ -26,11 +27,13 @@ class MovableObject extends DrawableObject {
     }, 1000 / 25);
   }
 
+  /** Prüft, ob das Objekt über dem Boden ist. */
   isAboveGround() {
     return this.y < this.groundY;
   }
 
   // Prüft, ob sich die beiden Rechtecke überlappen.
+  /** Prüft, ob sich zwei Rechtecke überschneiden. */
   isColliding(mo) {
     return (
       this.x + this.width > mo.x &&
@@ -40,6 +43,7 @@ class MovableObject extends DrawableObject {
     );
   }
 
+  /** Zieht Schaden ab und speichert den Trefferzeitpunkt. */
   hit(damage = 5) {
     this.energy -= damage;
     if (this.energy < 0) {
@@ -49,20 +53,24 @@ class MovableObject extends DrawableObject {
     this.lastHit = gameTime();
   }
 
+  /** Prüft, ob die Trefferpause noch läuft. */
   isHurt() {
     return gameTime() - this.lastHit < this.hurtDuration;
   }
 
+  /** Prüft, ob die Lebenspunkte aufgebraucht sind. */
   isDead() {
     return this.energy == 0;
   }
 
+  /** Bewegt das Objekt regelmäßig nach links. */
   moveLeft() {
     return setGameInterval(() => {
       this.x -= this.speed;
     }, 1000 / 60);
   }
 
+  /** Wechselt zum nächsten Bild der übergebenen Bildfolge. */
   playAnimation(images) {
     // Walk animation
     let i = this.currentImage % images.length;

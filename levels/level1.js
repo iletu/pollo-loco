@@ -1,29 +1,30 @@
+/** Erstellt das erste Level aus Gegnern, Wolken und Landschaft. */
 function createLevel1() {
+    const levelEndX = 5080;
+    return new Level(createLevelEnemies(levelEndX), [new Cloud()], createBackground(), levelEndX);
+}
+
+/** Reiht die vier Hintergrundebenen pro Abschnitt aneinander. */
+function createBackground() {
     const path = 'img/5_background/layers';
     const backgroundObjects = [];
-    const levelEndX = 5080;
-
-    // Vier weitere Hintergrundbilder verlängern den Weg.
     for (let i = -2; i <= 7; i++) {
         const x = i * 720;
         const imageNumber = i % 2 === 0 ? 1 : 2;
 
-        backgroundObjects.push(
-            new BackgroundObject(`${path}/air.png`, x),
-            new BackgroundObject(`${path}/3_third_layer/${imageNumber}.png`, x),
-            new BackgroundObject(`${path}/2_second_layer/${imageNumber}.png`, x),
-            new BackgroundObject(`${path}/1_first_layer/${imageNumber}.png`, x)
-        );
+        const layers = ["air.png", `3_third_layer/${imageNumber}.png`,
+            `2_second_layer/${imageNumber}.png`, `1_first_layer/${imageNumber}.png`];
+        backgroundObjects.push(...layers.map((layer) => new BackgroundObject(`${path}/${layer}`, x)));
     }
 
-    return new Level([
-        new Chicken(),
-        new Chicken(),
-        new Chicken(),
-        new Chicken(1530),
-        new Chicken(2390),
-        new Chicken(3380),
-        new Chicken(4480),
+    return backgroundObjects;
+}
+
+/** Erstellt die Gegner des ersten Levels. */
+function createLevelEnemies(levelEndX) {
+    return [
+        new Chicken(), new Chicken(), new Chicken(),
+        ...[1530, 2390, 3380, 4480].map((x) => new Chicken(x)),
         new SmallChicken(1150, 120, 1.5),
         new SmallChicken(1900, 100, 2.1),
         new SmallChicken(2550, 150, 1.7),
@@ -31,13 +32,26 @@ function createLevel1() {
         new SmallChicken(4050, 130, 1.8),
         new SmallChicken(4680, 95, 2.2),
         new Endboss(levelEndX + 350)
-    ],
+    ];
+}
 
-        [
-            new Cloud()
-        ],
+/** Erstellt die goldenen Eier an ihren festen Positionen. */
+function createGoldenEggs() {
+    const positions = [
+        [250, 270], [285, 205], [320, 270], [700, 205], [850, 270],
+        [1580, 245], [1615, 175], [1650, 245], [2050, 270], [2430, 190],
+        [2670, 245], [2740, 195], [3160, 250], [3450, 270], [3890, 210],
+        [4200, 225], [4235, 165], [4270, 225], [4620, 245], [5080, 270],
+    ];
+    return positions.map(([x, y]) => new GoldenEgg(x, y));
+}
 
-        backgroundObjects,
-        levelEndX
-    );
+/** Erstellt die Chilis an ihren festen Positionen. */
+function createChilis() {
+    const positions = [
+        [220, 335], [480, 265], [625, 200], [1100, 335], [1350, 245],
+        [1930, 220], [2290, 335], [2790, 335], [3230, 265], [3880, 190],
+        [4400, 220], [4780, 335],
+    ];
+    return positions.map(([x, y]) => new Chili(x, y));
 }

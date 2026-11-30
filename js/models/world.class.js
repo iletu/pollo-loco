@@ -3,9 +3,9 @@ class World {
   level = createLevel1();
   animationFrame;
   stopped = false;
+  renderer;
 
   canvas;
-  ctx;
   keyboard;
   camera_x = 0;
   touchingCactus = false;
@@ -19,6 +19,7 @@ class World {
   bossHintPhase = "";
   bossHintStartedAt = 0;
   bossEgg = null;
+  bossEggAppearedAt = 0;
   bossEggCollectedAt = null;
   celebrationDuration = 1450;
   defeatFlashDuration = 360;
@@ -43,43 +44,8 @@ class World {
   bossApproachPlayed = false;
   nextEggSoundAt = 0;
 
-  goldenEggs = [
-    new GoldenEgg(250, 270),
-    new GoldenEgg(285, 205),
-    new GoldenEgg(320, 270),
-    new GoldenEgg(700, 205),
-    new GoldenEgg(850, 270),
-    new GoldenEgg(1580, 245),
-    new GoldenEgg(1615, 175),
-    new GoldenEgg(1650, 245),
-    new GoldenEgg(2050, 270),
-    new GoldenEgg(2430, 190),
-    new GoldenEgg(2670, 245),
-    new GoldenEgg(2740, 195),
-    new GoldenEgg(3160, 250),
-    new GoldenEgg(3450, 270),
-    new GoldenEgg(3890, 210),
-    new GoldenEgg(4200, 225),
-    new GoldenEgg(4235, 165),
-    new GoldenEgg(4270, 225),
-    new GoldenEgg(4620, 245),
-    new GoldenEgg(5080, 270),
-  ];
-  // Jede Chili bekommt ihre Position im Level als x und y.
-  chilis = [
-    new Chili(220, 335),
-    new Chili(480, 265),
-    new Chili(625, 200),
-    new Chili(1100, 335),
-    new Chili(1350, 245),
-    new Chili(1930, 220),
-    new Chili(2290, 335),
-    new Chili(2790, 335),
-    new Chili(3230, 265),
-    new Chili(3880, 190),
-    new Chili(4400, 220),
-    new Chili(4780, 335),
-  ];
+  goldenEggs = createGoldenEggs();
+  chilis = createChilis();
 
   eggCounter = new CollectibleCounter(
     "img/8_golden_egg/golden_egg_1.png",
@@ -90,10 +56,20 @@ class World {
     this.chilis.length,
   );
 
+  /** Initialisiert Zeichnung, Objekte und Spielablauf der Runde. */
   constructor(canvas, keyboard) {
-    this.ctx = canvas.getContext("2d");
     this.canvas = canvas;
+    this.renderer = new WorldRenderer(this);
     this.keyboard = keyboard;
+    this.setSoundVolumes();
+    this.positionStatusBars();
+    this.setWorld();
+    this.draw();
+    this.run();
+  }
+
+  /** Legt die Lautstärke der Spielgeräusche fest. */
+  setSoundVolumes() {
     this.eggSound.volume = 0.35;
     this.bossEggSound.volume = 0.30;
     this.victorySound.volume = 0.35;
@@ -103,16 +79,17 @@ class World {
     this.bossHitSound.volume = 0.65;
     this.chickenHitSound.volume = 0.55;
     this.chickenCluckSound.volume = 0.20;
+  }
+
+  /** Positioniert Bossanzeige und Sammelzähler. */
+  positionStatusBars() {
     this.bossBar.x = this.canvas.width - this.bossBar.width - 10;
     // Beide Zähler folgen direkt auf Pepes Herzleiste.
     this.eggCounter.x = this.statusBar.x + this.statusBar.width + 12;
     this.chiliCounter.x = this.eggCounter.x + this.eggCounter.width + 11;
-
-    this.setWorld();
-    this.draw();
-    this.run();
   }
 
+  /** Verbindet Pepe und den Boss mit ihrer Spielwelt. */
   setWorld() {
     this.character.world = this;
     for (const enemy of this.level.enemies) {
@@ -127,6 +104,7 @@ class World {
     }
   }
 
+  /** Startet die regelmäßigen Kollisions-, Wurf- und Geräuschprüfungen. */
   run() {
     // Kürzere Abstände helfen, kurze Berührungen zu erkennen.
     setGameInterval(() => {
@@ -139,13 +117,9 @@ class World {
     }, 200);
   }
 
+  /** Spielt gelegentlich ein Gackern von Hühnern in Pepes Nähe. */
   checkChickenSounds() {
-    // Die Aufnahme dauert gut zwei Sekunden und soll ganz ausspielen.
-    if (this.character.isDead() || gameTime() - this.lastChickenCluck < 2400) {
-      return;
-    }
-
-    // Nur lebende Hühner in Pepes Nähe gackern hörbar.
+    if (this.character.isDead() || gameTime() - this.lastChickenCluck < 2400) return;
     const nearbyChicken = this.level.enemies.some((enemy) =>
       enemy instanceof Chicken && !enemy.isDead() &&
       Math.abs(enemy.x - this.character.x) < 240
@@ -156,62 +130,55 @@ class World {
     }
   }
 
+  /** Prüft die Wurfaktion der Steuerung. */
   checkThrowObjects() {
     if (this.keyboard.D) {
       this.throwChili();
     }
   }
 
+  /** Wirft eine Chili und zieht sie vom Vorrat ab. */
   throwChili() {
-    // Ohne Vorrat, im Tod oder innerhalb der Wartezeit wird kein Wurf gestartet.
-    if (this.chiliCounter.amount === 0 || this.character.isDead() || this.bossEggCollectedAt !== null ||
-        gameTime() - this.lastThrow < 200) {
-      return;
-    }
-
-    // Bei 40 Energie ist der Boss klein genug für die Sprungphase.
-    if (this.endboss) {
-      if (this.endboss.activated && !this.endboss.isDead() && this.endboss.energy <= 40) {
-        return;
-      }
-    }
-
+    if (!this.canThrowChili()) return;
+    const pepe = this.character;
     const chili = new ThrownChili(
-      this.character.x + this.character.width / 2,
-      this.character.y + 100,
-      this.character.otherDirection,
-      this.canvas.height,
+      pepe.x + pepe.width / 2, pepe.y + 100, pepe.otherDirection, this.canvas.height,
     );
     this.thrownChilis.push(chili);
-    // Ein erfolgreicher Wurf verbraucht genau eine Chili.
     this.chiliCounter.amount--;
     this.lastThrow = gameTime();
-    this.character.playSound(this.chiliThrowSound);
+    pepe.playSound(this.chiliThrowSound);
   }
 
+  /** Prüft Vorrat, Wurfpause und die Sprungphase des Bosses. */
+  canThrowChili() {
+    const boss = this.endboss;
+    const bossNeedsStomp = boss && boss.activated && !boss.isDead() && boss.energy <= 40;
+    return this.chiliCounter.amount !== 0 && !this.character.isDead() &&
+      this.bossEggCollectedAt === null && gameTime() - this.lastThrow >= 200 &&
+      !bossNeedsStomp;
+  }
+
+  /** Prüft Pepes Kontakt mit Hindernissen und Gegnern. */
   checkCollisions() {
-    if (this.character.isDead() || this.bossEggCollectedAt !== null) {
-      return;
-    }
-    const hitbox = this.character.getHitbox(this.character.otherDirection);
+    const pepe = this.character;
+    if (pepe.isDead() || this.bossEggCollectedAt !== null) return;
+    const hitbox = pepe.getHitbox(pepe.otherDirection);
     this.checkCactusContact(hitbox);
-    if (this.character.isDead()) {
-      return;
-    }
+    if (pepe.isDead()) return;
+    if (!this.checkFootContact()) this.checkEnemyContact(hitbox);
+  }
+
+  /** Vergleicht Pepes aktuelle und letzte Fußposition. */
+  checkFootContact() {
     const feet = this.character.getFootHitbox();
     const bottom = feet.y + feet.height;
-    let previousBottom = this.previousPlayerBottom;
-    // Bei der ersten Prüfung gibt es noch keine vorherige Fußposition.
-    if (previousBottom === undefined) {
-      previousBottom = bottom;
-    }
+    const previousBottom = this.previousPlayerBottom ?? bottom;
     this.previousPlayerBottom = bottom;
-    if (this.checkStomp(feet, previousBottom, bottom)) {
-      return;
-    }
-    this.checkEnemyContact(hitbox);
+    return this.checkStomp(feet, previousBottom, bottom);
   }
 
+  /** Verarbeitet seitliche Gegnerkontakte und Trefferpausen. */
   checkEnemyContact(hitbox) {
     const chickensInContact = new Set();
     for (const enemy of this.level.enemies) {
@@ -227,6 +194,7 @@ class World {
     this.touchingChickens = chickensInContact;
   }
 
+  /** Verarbeitet den Kontakt mit Kakteen. */
   checkCactusContact(hitbox) {
     const touchesCactus = this.cacti.some((cactus) => cactus.touches(hitbox));
     // Der erste Kontakt sticht auch während des Schutzes nach einem Treffer.
@@ -237,87 +205,61 @@ class World {
     this.touchingCactus = touchesCactus;
   }
 
+  /** Rechnet Pepes Lebenspunkte in einen Prozentwert um. */
   updateHealthBar() {
     const percentage = this.character.energy / this.character.maxEnergy * 100;
     this.statusBar.setPercentage(percentage);
   }
 
+  /** Wendet einen Treffer an, wenn Pepe auf einen Gegner springt. */
   checkStomp(hitbox, previousBottom, bottom) {
-    // Pepes Füße müssen beim Fallen die Oberkante eines Huhns überqueren.
-    if (bottom <= previousBottom) {
-      return false;
-    }
-    for (const enemy of this.level.enemies) {
-      if (!(enemy instanceof Chicken || enemy instanceof Endboss) || enemy.isDead()) {
-        // Diesen Eintrag überspringen und den nächsten Gegner prüfen.
-        continue;
-      }
-      let top = enemy.y;
-      if (enemy instanceof Endboss) {
-        // Über dem sichtbaren Bosskopf enthält das Bild einen transparenten Rand.
-        top = enemy.y + enemy.height * 0.18;
-      }
-      const crossesTop = previousBottom <= top && bottom >= top;
-      const overlapsFeet = hitbox.x < enemy.x + enemy.width &&
-        hitbox.x + hitbox.width > enemy.x;
-      if (crossesTop && overlapsFeet) {
-        enemy.hit();
-        if (enemy instanceof Endboss) {
-          this.character.speedY = this.character.jumpSpeed;
-          this.character.playSound(this.bossHitSound);
-          if (enemy.isDead()) {
-            this.spawnBossEgg(enemy);
-          }
-        } else {
-          this.character.speedY = 12;
-          this.character.playSound(this.chickenHitSound);
-        }
-        return true;
-      }
-    }
-    return false;
+    if (bottom <= previousBottom) return false;
+    const enemy = this.level.enemies.find((candidate) =>
+      this.canStomp(candidate, hitbox, previousBottom, bottom));
+    if (!enemy) return false;
+    this.character.speedY = enemy instanceof Endboss ? this.character.jumpSpeed : 12;
+    this.hitEnemy(enemy);
+    return true;
   }
 
+  /** Prüft, ob Pepes Füße beim Fallen die Oberkante des Gegners treffen. */
+  canStomp(enemy, hitbox, previousBottom, bottom) {
+    if (!(enemy instanceof Chicken || enemy instanceof Endboss) || enemy.isDead()) return false;
+    const top = enemy instanceof Endboss ? enemy.y + enemy.height * 0.18 : enemy.y;
+    return previousBottom <= top && bottom >= top &&
+      hitbox.x < enemy.x + enemy.width && hitbox.x + hitbox.width > enemy.x;
+  }
+
+  /** Entfernt Chilis nach einem Treffer oder wenn sie aus dem Bild fallen. */
   checkChiliHits() {
-    const flyingChilis = [];
-    for (const chili of this.thrownChilis) {
-      if (chili.y >= this.canvas.height) {
-        chili.stop();
-        continue;
-      }
-
-      // Pro Chili zählt nur der erste Treffer auf einen lebenden Gegner.
-      let enemy = null;
-      for (const candidate of this.level.enemies) {
-        if (!candidate.isDead() && chili.isColliding(candidate)) {
-          enemy = candidate;
-          // Eine Chili trifft nur den ersten passenden Gegner.
-          break;
-        }
-      }
-      if (enemy) {
-        // Bereits fliegende Chilis dürfen die Sprungphase nicht überspringen.
-        if (enemy instanceof Endboss && enemy.energy <= 40) {
-          chili.stop();
-          continue;
-        }
-        enemy.hit();
-        if (enemy instanceof Endboss) {
-          this.character.playSound(this.bossHitSound);
-          if (enemy.isDead()) {
-            this.spawnBossEgg(enemy);
-          }
-        } else if (enemy instanceof Chicken) {
-          this.character.playSound(this.chickenHitSound);
-        }
-        chili.stop();
-      } else {
-        flyingChilis.push(chili);
-      }
-    }
-    this.thrownChilis = flyingChilis;
+    this.thrownChilis = this.thrownChilis.filter((chili) => {
+      if (chili.y < this.canvas.height && !this.hitWithChili(chili)) return true;
+      chili.stop();
+      return false;
+    });
   }
 
+  /** Prüft den ersten Gegner, den diese Chili berührt. */
+  hitWithChili(chili) {
+    const enemy = this.level.enemies.find((candidate) =>
+      !candidate.isDead() && chili.isColliding(candidate));
+    if (!enemy) return false;
+    if (!(enemy instanceof Endboss && enemy.energy <= 40)) this.hitEnemy(enemy);
+    return true;
+  }
+
+  /** Wendet einen Treffer an und spielt den passenden Gegnersound. */
+  hitEnemy(enemy) {
+    enemy.hit();
+    if (enemy instanceof Endboss) {
+      this.character.playSound(this.bossHitSound);
+      if (enemy.isDead()) this.spawnBossEgg(enemy);
+    } else if (enemy instanceof Chicken) {
+      this.character.playSound(this.chickenHitSound);
+    }
+  }
+
+  /** Erstellt nach dem Bosskampf das goldene Boss-Ei. */
   spawnBossEgg(boss) {
     const eggWidth = 100;
     const eggHeight = 120;
@@ -328,15 +270,20 @@ class World {
     this.bossEgg = new GoldenEgg(this.bossEggX, eggY);
     this.bossEgg.width = eggWidth;
     this.bossEgg.height = eggHeight;
+    this.bossEggAppearedAt = gameTime();
     this.character.playSound(this.bossEggSound);
   }
 
+  /** Liefert Pepes rechte Bewegungsgrenze. */
   getPlayerEndX() {
     // Pepe darf auch während des Kampfes bis ans Ende der Bossarena laufen.
     return this.level.backgroundEndX - this.character.width;
   }
 
+  /** Startet die Siegesanimation beim Einsammeln des Boss-Eis. */
   collectBossEgg() {
+    // Das Ei bleibt nach dem letzten Treffer kurz sichtbar.
+    if (gameTime() - this.bossEggAppearedAt < 700) return;
     if (this.bossEgg && this.character.isColliding(this.bossEgg)) {
       this.bossEgg.stopAnimation();
       this.bossEgg = null;
@@ -348,6 +295,7 @@ class World {
     }
   }
 
+  /** Entfernt eingesammelte Eier und aktualisiert den Zähler. */
   collectGoldenEggs() {
     // Bei filter() bleibt ein Ei nur mit true in der Liste.
     this.goldenEggs = this.goldenEggs.filter((egg) => {
@@ -362,6 +310,7 @@ class World {
     this.eggCounter.amount = this.eggCounter.total - this.goldenEggs.length;
   }
 
+  /** Spielt Sammelgeräusche mit Abstand zueinander ab. */
   playEggSound() {
     // Bei mehreren Eiern liegen die Töne kurz auseinander.
     const now = gameTime();
@@ -374,6 +323,7 @@ class World {
     }
   }
 
+  /** Entfernt eingesammelte Chilis und erhöht den Vorrat. */
   collectChilis() {
     this.chilis = this.chilis.filter((chili) => {
       if (this.character.canCollect(chili)) {
@@ -386,10 +336,16 @@ class World {
     });
   }
 
+  /** Aktualisiert die Runde und plant das nächste Bild. */
   draw() {
-    if (this.stopped || pausedAt !== null) {
-      return;
-    }
+    if (this.stopped || pausedAt !== null) return;
+    this.updateFrame();
+    this.renderer.draw();
+    this.animationFrame = requestAnimationFrame(() => this.draw());
+  }
+
+  /** Aktualisiert Spielstand, Sammelobjekte und Chili-Treffer. */
+  updateFrame() {
     updatePlayButton(this);
     if (this.character.isDead() || this.bossEggCollectedAt !== null) {
       fadeBackgroundMusic();
@@ -402,323 +358,5 @@ class World {
     }
     // Fliegende Chilis bei jedem Bild auf Treffer prüfen.
     this.checkChiliHits();
-    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-
-    this.drawBackground();
-    this.ctx.translate(this.camera_x, 0);
-    this.addObjectsToMap(this.cacti);
-    this.addObjectsToMap(this.goldenEggs);
-    this.addObjectsToMap(this.chilis);
-    if (this.bossEgg) {
-      this.addToMap(this.bossEgg);
-    }
-
-    this.drawCharacter();
-    if (this.character.isDead()) {
-      this.drawDefeatFlock();
-    }
-    for (const enemy of this.level.enemies) {
-      if (enemy instanceof Endboss && this.character.isDead()) {
-        continue;
-      }
-      if (enemy instanceof Chicken) {
-        if (enemy.isVisible()) {
-          this.addToMap(enemy);
-        }
-      } else if (!enemy.isDead()) {
-        this.addToMap(enemy);
-      }
-    }
-    this.addObjectsToMap(this.level.clouds);
-
-    this.addObjectsToMap(this.thrownChilis);
-
-    // Die Statusleisten bleiben beim Scrollen an derselben Bildschirmposition.
-    this.ctx.translate(-this.camera_x, 0);
-    this.addToMap(this.statusBar);
-    this.addToMap(this.eggCounter);
-    this.addToMap(this.chiliCounter);
-    this.drawBossBar();
-    this.drawBossHint();
-    if (this.character.isDead() &&
-        this.getRetreatX() + this.camera_x + this.character.width <= 0) {
-      document.getElementById("try-again-button").hidden = false;
-    } else if (!this.character.isDead() &&
-        this.bossEggCollectedAt !== null && !this.isCelebrating()) {
-      this.drawEndMessage("You Win!");
-    }
-
-    // Draw() wird immer wieder aufgerufen
-    let self = this;
-    this.animationFrame = requestAnimationFrame(function () {
-      self.draw();
-    });
-  }
-
-  drawBossBar() {
-    // Die Leiste ist sichtbar, sobald der Boss ins Bild kommt.
-    if (this.endboss && this.endboss.x + this.camera_x < this.canvas.width) {
-      // Der Begrüßungston erklingt nur beim ersten Auftauchen.
-      if (!this.bossApproachPlayed && !this.endboss.isDead()) {
-        this.bossApproachPlayed = true;
-        this.character.playSound(this.bossApproachSound);
-      }
-      this.bossBar.setPercentage(this.endboss.energy);
-      this.addToMap(this.bossBar);
-    }
-  }
-
-  drawBossHint() {
-    if (!this.endboss || !this.endboss.activated || this.endboss.isDead() || this.character.isDead()) {
-      return;
-    }
-
-    let phase = "chili";
-    let title = "Mach ihn klein!";
-    let instruction = "Triff den Boss mit Chilis.";
-    if (this.endboss.energy <= 40) {
-      phase = "jump";
-      title = "Jetzt springen!";
-      instruction = "Spring dem Boss auf den Kopf.";
-    }
-    if (this.bossHintPhase !== phase) {
-      this.bossHintPhase = phase;
-      this.bossHintStartedAt = gameTime();
-    }
-    if (gameTime() - this.bossHintStartedAt >= 4500) {
-      return;
-    }
-
-    const centerX = this.canvas.width / 2;
-    this.ctx.save();
-    this.ctx.beginPath();
-    this.ctx.roundRect(centerX - 180, 80, 360, 68, 12);
-    this.ctx.fillStyle = this.statusBar.BACKGROUND_COLOR;
-    this.ctx.fill();
-    this.ctx.strokeStyle = "#d9ad51";
-    this.ctx.lineWidth = 3;
-    this.ctx.stroke();
-    this.ctx.textAlign = "center";
-    this.ctx.textBaseline = "middle";
-    this.ctx.fillStyle = "#ffd573";
-    this.ctx.font = "bold 24px sans-serif";
-    this.ctx.fillText(title, centerX, 103);
-    this.ctx.fillStyle = "#fff0ce";
-    this.ctx.font = "bold 18px sans-serif";
-    this.ctx.fillText(instruction, centerX, 129);
-    this.ctx.restore();
-  }
-
-  drawCharacter() {
-    if (this.character.isDead()) {
-      this.drawDefeatedCharacter();
-      return;
-    }
-
-    if (!this.isCelebrating()) {
-      if (this.bossEggCollectedAt !== null) {
-        this.drawVictoryExit();
-      } else {
-        this.addToMap(this.character);
-      }
-      return;
-    }
-
-    const elapsed = gameTime() - this.bossEggCollectedAt;
-    // Erst anheben, kurz schweben und dann wieder absenken.
-    const rise = Math.min(elapsed / 350, 1);
-    const descent = Math.min((this.celebrationDuration - elapsed) / 400, 1);
-    const lift = 78 * Math.min(rise, descent);
-    const pepe = this.character;
-    const pose = pepe.imageCache[pepe.IMAGES_JUMPING[5]];
-
-    this.ctx.save();
-    // Die Aura erscheint erst, wenn Pepe oben schwebt.
-    if (elapsed >= 350) {
-      this.ctx.shadowColor = "#ffd700";
-      this.ctx.shadowBlur = 30 * descent;
-    }
-    this.ctx.drawImage(pose, pepe.x, pepe.y - lift, pepe.width, pepe.height);
-    this.ctx.restore();
-  }
-
-  drawDefeatedCharacter() {
-    const pepe = this.character;
-    const elapsed = gameTime() - pepe.lastHit;
-    if (elapsed >= this.defeatFlashDuration) {
-      this.drawRetreat(elapsed - this.defeatFlashDuration);
-      return;
-    }
-
-    // Jedes Trefferbild ist kurz sichtbar und wird dann ausgeblendet.
-    const frameDuration = this.defeatFlashDuration / pepe.IMAGES_HURT.length;
-    if (elapsed % frameDuration < frameDuration / 2) {
-      const frame = Math.floor(elapsed / frameDuration);
-      const image = pepe.imageCache[pepe.IMAGES_HURT[frame]];
-      if (pepe.otherDirection) {
-        this.flipImage(pepe);
-      }
-      this.ctx.drawImage(image, pepe.x, pepe.y, pepe.width, pepe.height);
-      if (pepe.otherDirection) {
-        this.flipImageBack(pepe);
-      }
-    }
-  }
-
-  drawDefeatFlock() {
-    if (this.defeatFlock === null) {
-      this.createDefeatFlock();
-    }
-
-    const runningTime = Math.max(0, gameTime() - this.character.lastHit - this.defeatFlashDuration);
-    const rightScreenEdge = this.canvas.width - this.camera_x;
-    for (let i = 0; i < this.defeatFlock.length; i++) {
-      const chicken = this.defeatFlock[i];
-      const startX = rightScreenEdge + i * 35;
-      const distance = runningTime * 0.46;
-      chicken.x = startX - distance;
-      // Nach dem letzten Laufbild beginnt die Bildfolge wieder von vorne.
-      const frame = Math.floor(runningTime / 90) % chicken.IMAGES_WALKING.length;
-      chicken.img = chicken.imageCache[chicken.IMAGES_WALKING[frame]];
-      if (chicken.x + chicken.width + this.camera_x > 0) {
-        this.addToMap(chicken);
-      }
-    }
-  }
-
-  createDefeatFlock() {
-    this.defeatFlock = [];
-    for (let i = 0; i < 8; i++) {
-      let chicken;
-      if (i % 2 === 0) {
-        chicken = new Chicken(0);
-      } else {
-        chicken = new SmallChicken(0, 100, 2);
-      }
-      // Die Niederlagenanimation übernimmt Bewegung und Bildwechsel.
-      clearInterval(chicken.movementInterval);
-      clearInterval(chicken.animationInterval);
-      this.defeatFlock.push(chicken);
-    }
-    // Der Boss verfolgt Pepe erst nach Beginn seiner Begegnung.
-    if (this.endboss && this.endboss.activated && !this.endboss.isDead()) {
-      clearInterval(this.endboss.movementInterval);
-      clearInterval(this.endboss.animationInterval);
-      this.endboss.otherDirection = false;
-      this.defeatFlock.push(this.endboss);
-    }
-  }
-
-  getRetreatX() {
-    const runningTime = Math.max(0, gameTime() - this.character.lastHit - this.defeatFlashDuration);
-    return this.character.x - runningTime * 0.48;
-  }
-
-  drawRetreat(runningTime) {
-    const pepe = this.character;
-    const x = this.getRetreatX();
-    if (x + this.camera_x + pepe.width <= 0) {
-      pepe.setLoopSound(null);
-      return;
-    }
-
-    this.drawRunningPepe(x, runningTime, true);
-  }
-
-  drawVictoryExit() {
-    const pepe = this.character;
-    // Der Schriftzug steht schon kurz da, bevor Pepe losläuft.
-    const runningTime = gameTime() - this.bossEggCollectedAt - this.celebrationDuration - 300;
-    const x = pepe.x + Math.max(0, runningTime) * 0.48;
-    if (x + this.camera_x >= this.canvas.width) {
-      pepe.setLoopSound(null);
-      return;
-    }
-    this.drawRunningPepe(x, runningTime);
-  }
-
-  drawRunningPepe(x, runningTime, facingLeft = false) {
-    const pepe = this.character;
-    pepe.setLoopSound(runningTime >= 0 ? pepe.sounds.running : null);
-    const frame = Math.floor(Math.max(0, runningTime) / 65) % pepe.IMAGES_WALKING.length;
-    const image = pepe.imageCache[pepe.IMAGES_WALKING[frame]];
-    this.ctx.save();
-    if (facingLeft) {
-      this.ctx.translate(x + pepe.width, 0);
-      this.ctx.scale(-1, 1);
-      x = 0;
-    }
-    this.ctx.drawImage(image, x, pepe.y, pepe.width, pepe.height);
-    this.ctx.restore();
-  }
-
-  drawEndMessage(label) {
-    this.ctx.save();
-    const centerX = this.canvas.width / 2;
-    const centerY = this.canvas.height / 2;
-    this.ctx.font = '66px "El Rio Lobo", serif';
-    this.ctx.textAlign = "center";
-    this.ctx.textBaseline = "middle";
-
-    // Das Schild bleibt niedriger als die Schrift.
-    const panelWidth = this.ctx.measureText(label).width + 24;
-    this.ctx.beginPath();
-    this.ctx.roundRect(centerX - panelWidth / 2, centerY - 24, panelWidth, 48, 14);
-    this.ctx.fillStyle = this.statusBar.BACKGROUND_COLOR;
-    this.ctx.fill();
-    this.ctx.lineWidth = 3;
-    this.ctx.strokeStyle = this.statusBar.BORDER_COLOR;
-    this.ctx.stroke();
-
-    this.ctx.lineWidth = 8;
-    this.ctx.strokeStyle = this.statusBar.BACKGROUND_COLOR;
-    this.ctx.fillStyle = "#ffd573";
-    this.ctx.strokeText(label, centerX, centerY);
-    this.ctx.fillText(label, centerX, centerY);
-    this.ctx.restore();
-  }
-
-  isCelebrating() {
-    return this.bossEggCollectedAt !== null &&
-      gameTime() - this.bossEggCollectedAt < this.celebrationDuration;
-  }
-
-  addObjectsToMap(objects) {
-    objects.forEach((o) => {
-      this.addToMap(o);
-    });
-  }
-
-  drawBackground() {
-    this.ctx.save();
-    // Ganze Pixel halten die Kanten der Hintergrundbilder bündig.
-    this.ctx.translate(Math.round(this.camera_x), 0);
-    this.addObjectsToMap(this.level.backgroundObjects);
-    this.ctx.restore();
-  }
-
-  addToMap(mo) {
-    if (mo.otherDirection) {
-      this.flipImage(mo);
-    }
-
-    mo.draw(this.ctx);
-    mo.drawFrame(this.ctx);
-
-    if (mo.otherDirection) {
-      this.flipImageBack(mo);
-    }
-  }
-
-  flipImage(mo) {
-    this.ctx.save();
-    this.ctx.translate(mo.width, 0);
-    this.ctx.scale(-1, 1);
-    mo.x = mo.x * -1;
-  }
-
-  flipImageBack(mo) {
-    mo.x = mo.x * -1;
-    this.ctx.restore();
   }
 }

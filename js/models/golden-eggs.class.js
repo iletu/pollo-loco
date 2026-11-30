@@ -9,6 +9,7 @@ class GoldenEgg extends MovableObject {
     "img/8_golden_egg/golden_egg_2.png",
   ];
 
+  /** Platziert ein goldenes Ei und startet sein Glänzen. */
   constructor(x, y) {
     super();
     this.loadImage("img/8_golden_egg/golden_egg_1.png");
@@ -18,6 +19,7 @@ class GoldenEgg extends MovableObject {
     this.animate();
   }
 
+  /** Startet den regelmäßigen Bildwechsel des Eis. */
   animate() {
     // Unterschiedliche Glanzpunkte lassen das Ei funkeln.
     this.animationInterval = setGameInterval(() => {
@@ -30,10 +32,12 @@ class GoldenEgg extends MovableObject {
     }, 350);
   }
 
+  /** Stoppt den Bildwechsel eines eingesammelten Eis. */
   stopAnimation() {
     clearInterval(this.animationInterval);
   }
 
+  /** Zeichnet das Ei mit seinem Glanz. */
   draw(ctx) {
     // Goldener Lichtschein, der mit dem Bildwechsel heller und dunkler wird.
     ctx.save();

@@ -25,6 +25,7 @@ class Endboss extends MovableObject {
         'img/4_enemie_boss_chicken/2_alert/G12.png',
     ];
 
+    /** Lädt die Bossbilder und legt den Laufbereich fest. */
     constructor(x) {
         super();
         this.loadImage(this.IMAGES_ALERT[0]);
@@ -38,50 +39,46 @@ class Endboss extends MovableObject {
         this.animate();
     };
 
+    /** Startet Bewegung und Bildwechsel des Bosses. */
     animate() {
-        this.movementInterval = setGameInterval(() => {
-            if (!this.world || this.world.character.isDead()) {
-                return;
-            }
-            if (this.x + this.world.camera_x < this.world.canvas.width) {
-                this.activated = true;
-            }
-            if (!this.activated || this.isHurt() || this.isDead()) {
-                return;
-            }
-
-            this.stepsUntilChange--;
-            if (this.stepsUntilChange <= 0) {
-                // Nach etwa 0,8 bis 1,8 Sekunden wählt der Boss ein neues Tempo.
-                this.speed = 1.5 + Math.random() * 2;
-                this.otherDirection = Math.random() < 0.5;
-                this.stepsUntilChange = 50 + Math.floor(Math.random() * 60);
-            }
-
-            if (this.otherDirection) {
-                this.x = Math.min(this.x + this.speed, this.rightEdge);
-                if (this.x === this.rightEdge) {
-                    this.otherDirection = false;
-                }
-            } else {
-                this.x = Math.max(this.x - this.speed, this.leftEdge);
-                if (this.x === this.leftEdge) {
-                    this.otherDirection = true;
-                }
-            }
-        }, 1000 / 60);
-
-        this.animationInterval = setGameInterval(() => {
-            if (!this.isHurt()) {
-                if (this.activated) {
-                    this.playAnimation(this.IMAGES_WALKING);
-                } else {
-                    this.playAnimation(this.IMAGES_ALERT);
-                }
-            }
-        }, 200);
+        this.movementInterval = setGameInterval(() => this.updateMovement(), 1000 / 60);
+        this.animationInterval = setGameInterval(() => this.updateAnimation(), 200);
     }
 
+    /** Aktiviert den Boss, sobald er ins Bild kommt, und bewegt ihn. */
+    updateMovement() {
+        if (!this.world || this.world.character.isDead()) return;
+        if (this.x + this.world.camera_x < this.world.canvas.width) this.activated = true;
+        if (!this.activated || this.isHurt() || this.isDead()) return;
+        this.stepsUntilChange--;
+        if (this.stepsUntilChange <= 0) this.changePace();
+        this.patrol();
+    }
+
+    /** Spielt die Bildfolge für Warten oder Laufen ab. */
+    updateAnimation() {
+        if (!this.isHurt()) this.playAnimation(this.activated ? this.IMAGES_WALKING : this.IMAGES_ALERT);
+    }
+
+    /** Wählt ein neues Tempo, eine Richtung und die Dauer bis zum Wechsel. */
+    changePace() {
+        this.speed = 1.5 + Math.random() * 2;
+        this.otherDirection = Math.random() < 0.5;
+        this.stepsUntilChange = 50 + Math.floor(Math.random() * 60);
+    }
+
+    /** Dreht an den Grenzen des Laufbereichs um. */
+    patrol() {
+        if (this.otherDirection) {
+            this.x = Math.min(this.x + this.speed, this.rightEdge);
+            if (this.x === this.rightEdge) this.otherDirection = false;
+        } else {
+            this.x = Math.max(this.x - this.speed, this.leftEdge);
+            if (this.x === this.leftEdge) this.otherDirection = true;
+        }
+    }
+
+    /** Schwächt den Boss und zeigt die Trefferpose. */
     hit() {
         // Der Endboss hat 100 Energie. Eine Chili zieht 20 ab.
         super.hit(20);
@@ -94,6 +91,7 @@ class Endboss extends MovableObject {
         }
     }
 
+    /** Verkleinert den Boss und hält seine Füße am Boden. */
     shrink() {
         this.width -= 25;
         this.height -= 35;
