@@ -281,7 +281,7 @@ function closeHelpOnBackdrop(event) {
 // Ordnet Browser-Tasten der gemeinsamen Spielsteuerung zu.
 const gameKeys = {
   ArrowRight: "RIGHT", ArrowLeft: "LEFT", ArrowUp: "UP",
-  ArrowDown: "DOWN", Space: "SPACE", KeyD: "D",
+  Space: "SPACE", KeyD: "D",
 };
 window.addEventListener("keydown", pressGameKey);
 window.addEventListener("keyup", releaseGameKey);

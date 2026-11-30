@@ -30,7 +30,6 @@ class World {
     new Cactus(2850),
     new Cactus(3650),
   ];
-  bossEggX;
   eggSound = createGameSound("audio/sounds/collectibles/collectSound.wav");
   bossEggSound = createGameSound("audio/sounds/collectibles/bossEggAppear.wav");
   victorySound = createGameSound("audio/sounds/game/victory.wav");
@@ -264,10 +263,10 @@ class World {
     const eggWidth = 100;
     const eggHeight = 120;
     // Das Ei erscheint mittig über der Stelle des Bosses.
-    this.bossEggX = boss.x + (boss.width - eggWidth) / 2;
+    const eggX = boss.x + (boss.width - eggWidth) / 2;
     // Etwas höher zeichnen, damit das Ei auf Höhe von Pepes Füßen sitzt.
     const eggY = boss.y + boss.height - eggHeight - 20;
-    this.bossEgg = new GoldenEgg(this.bossEggX, eggY);
+    this.bossEgg = new GoldenEgg(eggX, eggY);
     this.bossEgg.width = eggWidth;
     this.bossEgg.height = eggHeight;
     this.bossEggAppearedAt = gameTime();

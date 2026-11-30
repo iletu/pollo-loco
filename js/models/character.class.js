@@ -184,23 +184,22 @@ class Character extends MovableObject {
     return true;
   }
 
-  /** Wählt Standbild, Idle oder Schlaf nach der Ruhezeit. */
+  /** Spielt im Stillstand Idle und nach 15 Sekunden die Schlafanimation. */
   animateRest() {
     const timePassed = gameTime() - this.lastAction;
     const sleeping = timePassed >= 15000;
     this.setLoopSound(sleeping ? this.sounds.snoring : null);
     if (sleeping) {
       this.playRestFrame(this.IMAGES_SLEEP, 250);
-    } else if (timePassed >= 5000) {
-      this.playRestFrame(this.IMAGES_IDLE, 150);
     } else {
-      this.img = this.imageCache[this.IMAGES_WALKING[0]];
+      this.playRestFrame(this.IMAGES_IDLE, 150);
     }
   }
 
   /** Wechselt das Ruhebild nach Ablauf der Bilddauer. */
   playRestFrame(images, frameTime) {
-    if (gameTime() - this.lastRestAnimation < frameTime) return;
+    const isSameAnimation = images.some((path) => this.img === this.imageCache[path]);
+    if (isSameAnimation && gameTime() - this.lastRestAnimation < frameTime) return;
     this.playAnimation(images);
     this.lastRestAnimation = gameTime();
   }

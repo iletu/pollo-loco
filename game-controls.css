@@ -11,16 +11,16 @@
 
 #home-button,
 #wide-button,
+#help-button,
+#mute-button,
 .legal-home-link {
     box-sizing: border-box;
     width: 34px;
     height: 34px;
     padding: 0;
-    border: 2px solid #b8732b;
+    border: 0;
     border-radius: 50%;
-    background: linear-gradient(#29150d55, #29150d55),
-                #492819 url("./img/12_ui/wood.png") center / 120px;
-    color: #d8a957;
+    background: transparent;
     cursor: pointer;
 }
 
@@ -28,10 +28,6 @@
     display: inline-flex;
     flex-shrink: 0;
     vertical-align: middle;
-}
-
-#wide-button {
-    font: 22px / 1 sans-serif;
 }
 
 #wide-button[aria-pressed="true"] {
@@ -119,19 +115,6 @@
     }
 }
 
-.home-icon {
-    display: block;
-    width: 22px;
-    height: 22px;
-    margin: auto;
-    background: currentColor;
-}
-
-.home-icon {
-    clip-path: polygon(50% 5%, 100% 48%, 85% 48%, 85% 95%, 60% 95%,
-        60% 66%, 40% 66%, 40% 95%, 15% 95%, 15% 48%, 0 48%);
-}
-
 #restart-button {
     position: absolute;
     left: 50%;
@@ -148,15 +131,11 @@
 #help-button,
 #mute-button {
     position: relative;
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    cursor: pointer;
 }
 
+#home-button img,
+#wide-button img,
+.legal-home-link img,
 #help-button img,
 #mute-button img,
 #restart-button img {
