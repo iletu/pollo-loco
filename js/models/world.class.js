@@ -249,6 +249,7 @@ class World {
 
   /** Wendet einen Treffer an und spielt den passenden Gegnersound. */
   hitEnemy(enemy) {
+    if (enemy instanceof Endboss && enemy.isGuarding()) return;
     enemy.hit();
     if (enemy instanceof Endboss) {
       this.character.playSound(this.bossHitSound);

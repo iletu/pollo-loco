@@ -2,10 +2,11 @@ class Endboss extends MovableObject {
     height = 350;
     width = 250;
     y = 100;
-    IMAGE_HURT = 'img/4_enemie_boss_chicken/4_hurt/G21.png';
+    IMAGE_GUARD = 'img/4_enemie_boss_chicken/3_attack/G18.png';
     speed = 2;
     activated = false;
     stepsUntilChange = 60;
+    guardFrame = 0;
 
     IMAGES_WALKING = [
         'img/4_enemie_boss_chicken/1_walk/G1.png',
@@ -31,7 +32,7 @@ class Endboss extends MovableObject {
         this.loadImage(this.IMAGES_ALERT[0]);
         this.loadImages(this.IMAGES_WALKING);
         this.loadImages(this.IMAGES_ALERT);
-        this.loadImages([this.IMAGE_HURT]);
+        this.loadImages([this.IMAGE_GUARD]);
 
         this.x = x;
         this.leftEdge = x - 500;
@@ -55,16 +56,44 @@ class Endboss extends MovableObject {
         this.patrol();
     }
 
-    /** Spielt die Bildfolge für Warten oder Laufen ab. */
+    /** Zeigt die Warte-, Lauf- oder Schutzpose des Eierwächters. */
     updateAnimation() {
-        if (!this.isHurt()) this.playAnimation(this.activated ? this.IMAGES_WALKING : this.IMAGES_ALERT);
+        if (this.isDead() || this.isHurt()) return;
+        if (!this.activated) {
+            this.playAnimation(this.IMAGES_ALERT);
+            return;
+        }
+        this.guardFrame = (this.guardFrame + 1) % 14;
+        if (this.guardFrame >= 8) {
+            this.img = this.imageCache[this.IMAGE_GUARD];
+        } else {
+            this.playAnimation(this.IMAGES_WALKING);
+        }
+    }
+
+    /** Der Boss blockt Treffer, solange die angehobenen Flügel sichtbar sind. */
+    isGuarding() {
+        return this.img === this.imageCache[this.IMAGE_GUARD];
     }
 
     /** Wählt ein neues Tempo, eine Richtung und die Dauer bis zum Wechsel. */
     changePace() {
+        if (this.energy <= 40) {
+            this.changeStompPhasePace();
+            return;
+        }
         this.speed = 1.5 + Math.random() * 2;
         this.otherDirection = Math.random() < 0.5;
         this.stepsUntilChange = 50 + Math.floor(Math.random() * 60);
+    }
+
+    /** Läuft in der Sprungphase schneller und öfter auf Pepe zu. */
+    changeStompPhasePace() {
+        const pepeCenter = this.world.character.x + this.world.character.width / 2;
+        const bossCenter = this.x + this.width / 2;
+        this.speed = 2.8 + Math.random() * 1.6;
+        this.otherDirection = Math.random() < 0.75 ? pepeCenter > bossCenter : pepeCenter <= bossCenter;
+        this.stepsUntilChange = 30 + Math.floor(Math.random() * 40);
     }
 
     /** Dreht an den Grenzen des Laufbereichs um. */
@@ -78,16 +107,18 @@ class Endboss extends MovableObject {
         }
     }
 
-    /** Schwächt den Boss und zeigt die Trefferpose. */
+    /** Schwächt den Boss und hebt nach einem überlebten Treffer die Flügel. */
     hit() {
         // Der Endboss hat 100 Energie. Eine Chili zieht 20 ab.
         super.hit(20);
         this.shrink();
+        if (this.energy === 40) this.stepsUntilChange = 0;
         if (this.isDead()) {
             clearInterval(this.movementInterval);
             clearInterval(this.animationInterval);
         } else {
-            this.img = this.imageCache[this.IMAGE_HURT];
+            this.guardFrame = 0;
+            this.img = this.imageCache[this.IMAGE_GUARD];
         }
     }
 
